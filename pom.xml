@@ -79,7 +79,7 @@
              qits-eventstream-contracts, its pact kit, is always the same version and test scope in
              `service` (EventstreamPactTest). Published out of qits-eventstream-javalib into the same
              platform repository as the jars above; the pin follows qits-edge-service's. -->
-        <qits.eventstream.version>2026.1127.184243</qits.eventstream.version>
+        <qits.eventstream.version>2026.1127.202344</qits.eventstream.version>
         <!-- THE CONSUMER PACTS this provider verifies (epic qits-546, ticket qits-1149): one jar
              per consumer, each carrying `pacts/<consumer>_qits-idp-service.json`, and
              ConsumerPactVerificationTest loads every such resource off the test classpath. Test
@@ -105,7 +105,7 @@
         <qits.mirror-service-pacts-qits-idp-service.version>2026.1103.231918</qits.mirror-service-pacts-qits-idp-service.version>
         <qits.observability-service-pacts-qits-idp-service.version>2026.1010.143256</qits.observability-service-pacts-qits-idp-service.version>
         <qits.orchestrator-service-pacts-qits-idp-service.version>2026.1102.54443</qits.orchestrator-service-pacts-qits-idp-service.version>
-        <qits.platform-access-monorepo-pacts-qits-idp-service.version>2026.1122.155703</qits.platform-access-monorepo-pacts-qits-idp-service.version>
+        <qits.platform-access-monorepo-pacts-qits-idp-service.version>2026.1127.205740</qits.platform-access-monorepo-pacts-qits-idp-service.version>
         <qits.projects-service-pacts-qits-idp-service.version>2026.1102.92522</qits.projects-service-pacts-qits-idp-service.version>
         <qits.system-runner-daemon-pacts-qits-idp-service.version>2026.1127.62640</qits.system-runner-daemon-pacts-qits-idp-service.version>
         <qits.system-service-pacts-qits-idp-service.version>2026.1103.220115</qits.system-service-pacts-qits-idp-service.version>
@@ -114,6 +114,7 @@
         <qits.network-access-service-pacts-qits-idp-service.version>2026.1110.171623</qits.network-access-service-pacts-qits-idp-service.version>
         <qits.agents-service-pacts-qits-idp-service.version>2026.1126.91802</qits.agents-service-pacts-qits-idp-service.version>
         <qits.egress-service-pacts-qits-idp-service.version>2026.1125.151953</qits.egress-service-pacts-qits-idp-service.version>
+        <qits.landing-app-pacts-qits-idp-service.version>2026.1127.213029</qits.landing-app-pacts-qits-idp-service.version>
         <qits.maven.repository.url>https://registry.qits.wohlben.eu/artifacts/maven/maven</qits.maven.repository.url>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -325,6 +326,13 @@
                 <groupId>${project.groupId}</groupId>
                 <artifactId>qits-egress-service-pacts-qits-idp-service</artifactId>
                 <version>${qits.egress-service-pacts-qits-idp-service.version}</version>
+            </dependency>
+            <dependency>
+                <!-- Test scope at every declaration site: a consumer's pact, verified by
+                     ConsumerPactVerificationTest. -->
+                <groupId>${project.groupId}</groupId>
+                <artifactId>qits-landing-app-pacts-qits-idp-service</artifactId>
+                <version>${qits.landing-app-pacts-qits-idp-service.version}</version>
             </dependency>
             <dependency>
                 <!-- Test scope at every declaration site. -->
