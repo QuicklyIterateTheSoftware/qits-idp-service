@@ -82,10 +82,23 @@ class ConsumerPactVerificationTest {
    * is for that version alone, so the bump carrying the consumer's fix verifies the interaction
    * for real, and a bump that does not fix it goes red here. Each is skipped with its reason —
    * never answered by bending the provider to it (the pattern of qits-maintenance-service's).
-   * None now: bootstrap 2026.1019.84610 and orchestrator 2026.1019.92500 send the credential their
-   * states name, which the six bootstrap and two orchestrator entries of the earlier jars did not.
+   *
+   * <p>One now (qits-2804): qits-landing-app 2026.1127.213029, its first idp pact, whose two
+   * {@code show-toggle: listUserSubjects} rows (the admin's 200 and the non-admin's 403, one
+   * description) send no {@code Authorization} header — {@code addGoldenInteraction} in
+   * {@code @qits/angular/testing} drops the recorded request headers. The fix is qits-2805.
    */
-  static final List<KnownWrong> KNOWN_WRONG = List.of();
+  static final List<KnownWrong> KNOWN_WRONG =
+      List.of(
+          new KnownWrong(
+              "qits-landing-app",
+              "2026.1127.213029",
+              "show-toggle: listUserSubjects",
+              "the request carries no Authorization header, so the honest answer of a door that"
+                  + " authenticates its caller is 401 — the state names the caller's bearer in its"
+                  + " 'authorization' param and idp's golden master records the header, but the"
+                  + " row declares none (@qits/angular/testing's addGoldenInteraction drops request"
+                  + " headers); the fix is a new pact version from the consumer (ticket qits-2805)"));
 
   @Inject ProviderStates states;
 
