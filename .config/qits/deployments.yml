@@ -74,3 +74,7 @@ health_path: /idp/q/health/ready
 # provisions an empty one, which is exactly what an outbox starts as. The bearer the library presents
 # to qits-events is the idp:client pair below, minted at itself.
 resources: postgresql:db, postgresql:eventstream:qits_idp_eventstream, idp:client
+
+# qits-2819: transitional, so this service reaches private ones while qits-2737 moves it; becomes
+# private in qits-2738. Remove both before qits-2737 closes.
+exposure: both
