@@ -75,6 +75,17 @@ health_path: /idp/q/health/ready
 # to qits-events is the idp:client pair below, minted at itself.
 resources: postgresql:db, postgresql:eventstream:qits_idp_eventstream, idp:client
 
-# qits-2819: transitional, so this service reaches private ones while qits-2737 moves it; becomes
-# private in qits-2738. Remove both before qits-2737 closes.
-exposure: both
+# Private (qits-2738): served by the private edge only, on qits-private alone. The issuer stays
+# https://idp.qits.<domain>/idp: a name, not a route.
+# Callers and how each reaches it:
+# - every private service, lease and the platform host's runner: the resolver edge's VIP;
+# - qits-edge-private and qits-edge-overlay: the wire alias, discovery and keys alike
+#   (qits-2829, qits-2836);
+# - the public edge, on qits-net: it verifies the deployer's route-table push with the key set it
+#   stored (qits-2829); it routes nothing that needs a live idp any more;
+# - remote targets, workstations and browsers (sign-in, passkeys): over the tunnel; the CLI on a
+#   workstation through the network-access companion.
+# A device without the tunnel cannot sign in; it joins by hand (network-access README).
+# Its databases already sit on the private server (moved 2026-11-29 under qits-2819's both), so
+# this change moves nothing. Revert: `exposure: both` in a new release.
+exposure: private
