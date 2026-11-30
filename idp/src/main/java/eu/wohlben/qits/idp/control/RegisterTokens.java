@@ -1,6 +1,7 @@
 package eu.wohlben.qits.idp.control;
 
 import eu.wohlben.qits.db.DbRetry;
+import eu.wohlben.qits.id.Ids;
 import eu.wohlben.qits.idp.entity.IdpRegisterToken;
 import eu.wohlben.qits.idp.error.AuthException;
 import eu.wohlben.qits.idp.persistence.IdpRegisterTokenRepository;
@@ -61,7 +62,7 @@ public class RegisterTokens {
   public Minted mint(String mintedBy) {
     String plaintext = RandomSecret.credential();
     IdpRegisterToken row = new IdpRegisterToken();
-    row.id = UUID.randomUUID();
+    row.id = Ids.newId();
     row.tokenHash = ClientSecret.hash(plaintext);
     row.mintedBy = mintedBy;
     row.createdAt = Instant.now();

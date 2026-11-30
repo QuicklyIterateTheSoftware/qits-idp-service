@@ -2,6 +2,7 @@ package eu.wohlben.qits.idp.control;
 
 import eu.wohlben.qits.db.DbRetry;
 import eu.wohlben.qits.idp.control.PublicClients.PublicClient;
+import eu.wohlben.qits.id.Ids;
 import eu.wohlben.qits.idp.entity.IdpAuthorizationCode;
 import eu.wohlben.qits.idp.entity.IdpWorkstationRefreshToken;
 import eu.wohlben.qits.idp.error.OAuthException;
@@ -79,7 +80,7 @@ public class WorkstationCredentials {
           String value = RandomSecret.credential();
           Instant now = now();
           IdpAuthorizationCode row = new IdpAuthorizationCode();
-          row.id = UUID.randomUUID();
+          row.id = Ids.newId();
           row.codeHash = ClientSecret.hash(value);
           row.clientId = client.id();
           row.userId = userId;
@@ -117,7 +118,7 @@ public class WorkstationCredentials {
             throw OAuthException.invalidGrant("authorization code is invalid, expired, or already used");
           }
           row.consumedAt = now;
-          return newRefresh(client.id(), row.userId, UUID.randomUUID(), now);
+          return newRefresh(client.id(), row.userId, Ids.newId(), now);
         });
   }
 
@@ -218,7 +219,7 @@ public class WorkstationCredentials {
   private RefreshGrant newRefresh(String clientId, UUID userId, UUID familyId, Instant now) {
     String value = RandomSecret.credential();
     IdpWorkstationRefreshToken row = new IdpWorkstationRefreshToken();
-    row.id = UUID.randomUUID();
+    row.id = Ids.newId();
     row.familyId = familyId;
     row.clientId = clientId;
     row.tokenHash = ClientSecret.hash(value);

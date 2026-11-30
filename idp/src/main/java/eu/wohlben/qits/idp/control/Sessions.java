@@ -1,6 +1,7 @@
 package eu.wohlben.qits.idp.control;
 
 import eu.wohlben.qits.db.DbRetry;
+import eu.wohlben.qits.id.Ids;
 import eu.wohlben.qits.idp.entity.IdpSession;
 import eu.wohlben.qits.idp.entity.IdpUser;
 import eu.wohlben.qits.idp.persistence.IdpSessionRepository;
@@ -158,7 +159,7 @@ public class Sessions {
   Opened openRow(Users.Account account, UUID deviceId) {
     String token = RandomSecret.credential();
     IdpSession row = new IdpSession();
-    row.id = UUID.randomUUID();
+    row.id = Ids.newId();
     row.tokenHash = ClientSecret.hash(token);
     row.userId = account.id();
     // TRUNCATED TO WHAT THE COLUMN HOLDS. `Instant.now()` has nanosecond resolution here and

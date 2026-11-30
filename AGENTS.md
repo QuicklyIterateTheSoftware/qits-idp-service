@@ -373,7 +373,12 @@ characters are refused; beyond that and the column's length the name is the user
 ## Schema changes
 
 `idp/src/main/resources/db/idp/migration/`, hand-written, its own lineage on its own datasource —
-keep appending, never edit an applied migration. V1 is the keys and an empty client table, V2 fills
+keep appending, never edit an applied migration.
+
+New ids are UUIDv7: mint them with `eu.wohlben.qits.id.Ids.newId()`; a SQL backfill that mints ids
+uses `uuidv7()`. `UUID.randomUUID()` only for secrets, nonces or kept prefixes, under
+`@RandomUuid` (qits-2910). `RandomSecret` and `TokenValue` mint the actual secret/token values and
+are untouched by this: they stay fully random on purpose. V1 is the keys and an empty client table, V2 fills
 the client table in, V3 is the five user tables. **V8 is `idp_service_client` and `idp_seed`**
 (contract C2 of epic qits-540, dossier page "Plan (as of 2026-09-13)"): a new table rather than a
 kind column on `idp_client`, because a service client has no owner and no context — see

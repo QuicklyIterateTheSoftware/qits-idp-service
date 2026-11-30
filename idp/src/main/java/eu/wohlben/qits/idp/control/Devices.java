@@ -1,6 +1,7 @@
 package eu.wohlben.qits.idp.control;
 
 import eu.wohlben.qits.db.DbRetry;
+import eu.wohlben.qits.id.Ids;
 import eu.wohlben.qits.idp.entity.IdpDevice;
 import eu.wohlben.qits.idp.entity.IdpDeviceSecret;
 import eu.wohlben.qits.idp.entity.IdpUser;
@@ -116,7 +117,7 @@ public class Devices {
         () -> {
           Instant now = now();
           IdpDevice row = new IdpDevice();
-          row.id = UUID.randomUUID();
+          row.id = Ids.newId();
           row.userId = account.id();
           row.label = label(label);
           row.createdAt = now;

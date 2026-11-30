@@ -2,6 +2,7 @@ package eu.wohlben.qits.idp.control;
 
 import eu.wohlben.qits.db.DbRetry;
 import eu.wohlben.qits.eventstream.QitsEventBus;
+import eu.wohlben.qits.id.Ids;
 import eu.wohlben.qits.idp.entity.IdpUser;
 import eu.wohlben.qits.idp.entity.IdpUserRole;
 import eu.wohlben.qits.idp.entity.IdpWebAuthnCredential;
@@ -441,7 +442,7 @@ public class Users {
       throw AuthException.invalidRequest("that username is taken");
     }
     IdpUser user = new IdpUser();
-    user.id = UUID.randomUUID();
+    user.id = Ids.newId();
     user.username = username;
     user.passwordHash = password == null ? null : PasswordHash.of(password);
     user.createdAt = Instant.now();

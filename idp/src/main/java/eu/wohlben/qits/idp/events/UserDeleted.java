@@ -1,6 +1,7 @@
 package eu.wohlben.qits.idp.events;
 
 import eu.wohlben.qits.eventstream.QitsEvent;
+import eu.wohlben.qits.id.Ids;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -22,7 +23,7 @@ public record UserDeleted(UUID eventId, UUID userId, String username, Instant oc
 
   public UserDeleted {
     if (eventId == null) {
-      eventId = UUID.randomUUID();
+      eventId = Ids.newId();
     }
   }
 

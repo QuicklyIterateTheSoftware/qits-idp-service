@@ -1,6 +1,7 @@
 package eu.wohlben.qits.idp.control;
 
 import eu.wohlben.qits.db.DbRetry;
+import eu.wohlben.qits.id.Ids;
 import eu.wohlben.qits.idp.control.DynamicClients.Context;
 import eu.wohlben.qits.idp.entity.IdpToken;
 import eu.wohlben.qits.idp.error.OAuthException;
@@ -129,7 +130,7 @@ public class CommissionedTokens {
 
     String value = TokenValue.mint();
     IdpToken row = new IdpToken();
-    row.id = UUID.randomUUID();
+    row.id = Ids.newId();
     row.subject = newSubject(context);
     row.tokenHash = TokenValue.hash(value);
     row.owner = owner;
@@ -238,7 +239,7 @@ public class CommissionedTokens {
           }
           if (!rotated) {
             row = new IdpToken();
-            row.id = UUID.randomUUID();
+            row.id = Ids.newId();
             row.subject = subject;
             row.owner = owner;
             row.contextKind = context.kind();
