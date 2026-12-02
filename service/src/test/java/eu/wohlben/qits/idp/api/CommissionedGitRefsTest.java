@@ -41,10 +41,12 @@ import org.junit.jupiter.api.Test;
  * ci-run} and {@code bootstrap-publish} → {@code qits:ci-run}; {@code
  * target-runner} → {@code qits:target-runner}; {@code
  * target-runner-registration} → {@code qits:target-runner-registration}; {@code
+ * node-mirror} (qits-3003, a qits-system execution target's read-only git-mirror sidecar — it
+ * names no project and no Git refs, like {@code target-runner}) → {@code qits:agent}; {@code
  * desk-delivery} → {@code qits:agent}, {@code qits:desk} and (epic qits-1621) {@code
  * qits:desk-admin}) or, for any
  * other kind, none at all beyond its own self-role. There is no longer a way to configure one, so
- * these tests exercise the nine shipped kinds and an invented, deliberately unknown one rather
+ * these tests exercise the ten shipped kinds and an invented, deliberately unknown one rather
  * than a test-only configured kind.
  */
 @QuarkusTest
@@ -380,6 +382,9 @@ public class CommissionedGitRefsTest {
           Map.entry("target-runner", List.of("qits:target-runner")),
           Map.entry(
               "target-runner-registration", List.of("qits:target-runner-registration")),
+          // A qits-system execution target's read-only git-mirror sidecar (qits-3003): the plain
+          // agent role, like workspace — it names no project and no Git refs.
+          Map.entry("node-mirror", List.of("qits:agent")),
           // The project's own delivery loop (qits-1440), plus (epic qits-1621) qits:desk-admin.
           Map.entry(
               "desk-delivery", List.of("qits:agent", "qits:desk", "qits:desk-admin")));

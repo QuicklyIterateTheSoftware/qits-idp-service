@@ -11,19 +11,21 @@ import java.util.Optional;
  * <p><b>A commissioned credential no longer inherits its owner's roles.</b> Under the open calling
  * model {@code qits:system} is for service-to-service calls, and a commission is not a service — it
  * is a dynamic context a service provisioned, so it gets the kind's own role or none at all.
- * Twelve kinds carry a role:
+ * Thirteen kinds carry a role:
  *
  * <ul>
  *   <li>{@code workspace}, {@code agent-container}, {@code refinement}, {@code desk-session}
  *       (qits-1482, a project's front desk: one principal per desk session rather than sharing the
- *       desk container's {@code agent-container} token) and {@code named-agent} (qits-2154, one
+ *       desk container's {@code agent-container} token), {@code named-agent} (qits-2154, one
  *       principal per named agent of a project — the pilot is {@code ui-builder}, a kept session
  *       beside the desk's — deliberately NOT {@code desk-session}, because tooling treats a
  *       desk-session token as the desk and the platform must tell a named agent's writes from the
- *       desk's by subject) and {@code project-agent} (qits-2518, one long-running agent of a
+ *       desk's by subject), {@code project-agent} (qits-2518, one long-running agent of a
  *       project, commissioned under a fixed subject {@code tok-project-agent-<project>-<agent>}
  *       and rotated in place by {@link CommissionedTokens} — likewise never {@code named-agent} or
- *       {@code desk-session}) get {@code qits:agent};
+ *       {@code desk-session}) and {@code node-mirror} (qits-3003, a qits-system execution target's
+ *       read-only git-mirror sidecar — it names no project and no Git refs, like {@code
+ *       target-runner}) get {@code qits:agent};
  *   <li>{@code workspace-admin} gets {@code qits:agent} and {@code qits:admin-agent} — the
  *       credential of an ADMIN workspace's container, the one that holds the host's docker socket.
  *       {@code qits:admin-agent} is the owner's role for an admin workspace's agent (qits-628
@@ -137,7 +139,10 @@ public final class CommissionRoles {
           // registers itself with. Neither is any other runner kind, so neither holds another
           // runner's role.
           Map.entry("target-runner", TARGET_RUNNER),
-          Map.entry("target-runner-registration", TARGET_RUNNER_REGISTRATION));
+          Map.entry("target-runner-registration", TARGET_RUNNER_REGISTRATION),
+          // A qits-system execution target's read-only git-mirror sidecar (qits-3003): qits:agent
+          // and nothing else, like any other agent kind — it names no project and no Git refs.
+          Map.entry("node-mirror", AGENT));
 
   private CommissionRoles() {}
 

@@ -55,6 +55,9 @@ public class CommissionRolesTest {
     assertNotEquals(List.of("qits:agent"), CommissionRoles.forKind("target-runner"));
     assertNotEquals(
         List.of("qits:agent"), CommissionRoles.forKind("target-runner-registration"));
+    // A qits-system execution target's read-only git-mirror sidecar (qits-3003): the plain agent
+    // role, like workspace — it names no project and no Git refs.
+    assertEquals(List.of("qits:agent"), CommissionRoles.forKind("node-mirror"));
   }
 
   @Test
@@ -72,7 +75,8 @@ public class CommissionRolesTest {
             "ci-run",
             "bootstrap-publish",
             "target-runner",
-            "target-runner-registration")) {
+            "target-runner-registration",
+            "node-mirror")) {
       assertFalse(CommissionRoles.forKind(kind).contains("qits:admin-agent"), kind);
       assertFalse(CommissionRoles.forKind(kind).contains("qits:admin"), kind);
     }
@@ -97,7 +101,8 @@ public class CommissionRolesTest {
             "ci-run",
             "bootstrap-publish",
             "target-runner",
-            "target-runner-registration")) {
+            "target-runner-registration",
+            "node-mirror")) {
       assertFalse(CommissionRoles.forKind(kind).contains("qits:desk-admin"), kind);
     }
     assertTrue(CommissionRoles.forKind("desk-delivery").contains("qits:desk-admin"));

@@ -143,8 +143,10 @@ frozen JWT keeps its length, which follows the `kid`.
 qits-1440; `qits:desk-admin` is admitted wherever `qits:admin-agent` is named, except the
 git-receive-pack door, epic qits-1621), `ci-run`
 and `bootstrap-publish` (`qits:ci-run`), `target-runner` (`qits:target-runner`, epic qits-1481, a
-qits-system execution target's own identity) and `target-runner-registration`
-(`qits:target-runner-registration`) are the twelve the jar ships — past `Map.of`'s
+qits-system execution target's own identity), `target-runner-registration`
+(`qits:target-runner-registration`) and `node-mirror` (qits-3003, `qits:agent` — the same target's
+read-only git-mirror sidecar, which names no project and no Git refs, unlike `target-runner`'s own
+identity) are the thirteen the jar ships — past `Map.of`'s
 ten-argument limit, so the map is `Map.ofEntries` — tested as shipped in
 `CommissionedGitRefsTest` — a change to that map is a change there. `bootstrap-publish` holds the
 CI publisher's role on purpose (user ruling 2026-09-13, "only CI may publish to qits-artifacts"):
