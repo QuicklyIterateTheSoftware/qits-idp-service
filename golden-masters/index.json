@@ -708,6 +708,37 @@
       ]
     },
     {
+      "name": "a person, listed by a service client calling with its bearer",
+      "slug": "a-person-listed-by-a-service-client-calling-with-its-bearer",
+      "params": {
+        "authorization": "Bearer 00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
+        "userId": "00000000-0000-4000-8000-000000000001"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listUserSubjects",
+          "method": "GET",
+          "path": "/idp/api/user-subjects",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-person-listed-by-a-service-client-calling-with-its-bearer/listUserSubjects.json",
+          "frozen": {
+            "ids": [
+              "$[*].subject"
+            ],
+            "instants": [],
+            "strings": [
+              "$[*].username"
+            ],
+            "listFilteredTo": "$"
+          }
+        }
+      ]
+    },
+    {
       "name": "a person signed in to the CLI and to git",
       "slug": "a-person-signed-in-to-the-cli-and-to-git",
       "params": {

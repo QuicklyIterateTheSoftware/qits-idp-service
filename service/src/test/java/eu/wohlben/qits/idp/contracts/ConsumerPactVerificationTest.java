@@ -325,6 +325,12 @@ class ConsumerPactVerificationTest {
     return states.params(ProviderStates.A_PERSON_WITHOUT_THE_ADMIN_ROLE_SIGNED_IN_TO_THE_CLI);
   }
 
+  @State(ProviderStates.A_PERSON_LISTED_BY_A_SERVICE_CLIENT_CALLING_WITH_ITS_BEARER)
+  Map<String, String> aPersonListedByAServiceClientCallingWithItsBearer() {
+    return states.params(
+        ProviderStates.A_PERSON_LISTED_BY_A_SERVICE_CLIENT_CALLING_WITH_ITS_BEARER);
+  }
+
   @State(ProviderStates.NO_USER_WITH_THE_GIVEN_NAME)
   Map<String, String> noUserWithTheGivenName() {
     return states.params(ProviderStates.NO_USER_WITH_THE_GIVEN_NAME);

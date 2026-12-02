@@ -32,8 +32,9 @@ import org.junit.jupiter.api.Test;
 /**
  * {@code GET /idp/api/user-subjects} (qits-2725): every account's subject and username, for the
  * callers that may change a toggle's rules — a {@code qits:admin} person (bearer or session), the
- * delivery desk ({@code qits:desk-admin}) and a static {@code qits:system} client over Basic — and
- * refused to every other.
+ * delivery desk ({@code qits:desk-admin}) and a static {@code qits:system} client over Basic — and,
+ * since qits-2999, a {@code qits:system} bearer: a platform service naming a person in its events.
+ * It is refused to every other, {@code qits:agent} first.
  *
  * <p>The suite shares one store, so each case invents its own usernames and asserts on its own rows
  * and on order rather than on a count.
@@ -141,6 +142,62 @@ public class UserSubjectsTest {
         .get(DOOR)
         .then()
         .statusCode(200);
+  }
+
+  /**
+   * A PLATFORM SERVICE READS WITH ITS OWN BEARER (qits-2999, owner's approval qits-3000). What a
+   * service calls with is the {@code qits:system} bearer it mints by client credentials; that and a
+   * JWT this idp signed holding only {@code qits:system} both read the roster. The read widens
+   * nothing else: the same bearer is still 403 on the user administration listing.
+   */
+  @Test
+  public void aSystemBearerReads() {
+    UUID plain = person("subjects-system-", List.of());
+    for (String bearer : List.of(systemBearer(), signedWithRole("qits:system"))) {
+      List<Map<String, Object>> rows =
+          given()
+              .header("Authorization", "Bearer " + bearer)
+              .when()
+              .get(DOOR)
+              .then()
+              .statusCode(200)
+              .header("Cache-Control", "no-store")
+              .extract()
+              .jsonPath()
+              .getList("$");
+      assertEquals(
+          Map.of("subject", plain.toString(), "username", usernameOf(plain)), rowFor(rows, plain));
+      given()
+          .header("Authorization", "Bearer " + bearer)
+          .when()
+          .get("/idp/api/users")
+          .then()
+          .statusCode(403)
+          .body("error", equalTo("access_denied"));
+    }
+  }
+
+  /**
+   * ADMITTING {@code qits:system} DID NOT ADMIT {@code qits:agent} (qits-2999). An agent's
+   * credential in every shape it arrives in is 403: a signed JWT holding the role, the token a
+   * workspace's commissioned client mints, and a project agent's opaque {@code qits_tok_}.
+   */
+  @Test
+  public void anAgentBearerIsStillRefused() {
+    String agentContext = "qits-a" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+    for (String bearer :
+        List.of(
+            signedWithRole("qits:agent"),
+            commissionedToken("workspace"),
+            opaqueToken("project-agent", agentContext))) {
+      given()
+          .header("Authorization", "Bearer " + bearer)
+          .when()
+          .get(DOOR)
+          .then()
+          .statusCode(403)
+          .body("error", equalTo("access_denied"));
+    }
   }
 
   /**
@@ -323,6 +380,24 @@ public class UserSubjectsTest {
                 + pair.path("clientId")
                 + "&client_secret="
                 + pair.path("secret")
+                + "&audience=qits-platform")
+        .when()
+        .post("/idp/token")
+        .then()
+        .statusCode(200)
+        .extract()
+        .path("access_token");
+  }
+
+  /** The static {@code qits:system} client's own bearer, minted by client credentials. */
+  private static String systemBearer() {
+    return given()
+        .contentType(ContentType.URLENC)
+        .body(
+            "grant_type=client_credentials&client_id="
+                + SYSTEM
+                + "&client_secret="
+                + SYSTEM_SECRET
                 + "&audience=qits-platform")
         .when()
         .post("/idp/token")

@@ -30,8 +30,9 @@ import org.jose4j.jwt.MalformedClaimException;
  *       the CLI's ({@code TokenService.cli}): its {@code sub} is the user's id and its {@code groups}
  *       are the user's roles. A service client's or a commissioned credential's {@code sub} is a
  *       client id, never a user id, so no machine bearer passes — and none holds {@code qits:admin}
- *       anyway: a {@code qits:system} or {@code qits:agent} bearer is 403. The store check means a
- *       deleted or demoted person's still-unexpired token stops working at once.
+ *       anyway: a {@code qits:system} or {@code qits:agent} bearer is 403 on these doors. The
+ *       store check means a deleted or demoted person's still-unexpired token stops working at
+ *       once.
  *   <li><b>A signed-in browser session</b> ({@link SessionCookie#NAME}) whose account holds {@code
  *       qits:admin}. Used only when no {@code Authorization} header is sent — an explicit header is
  *       the caller's intent, and a browser does not send one.
@@ -127,14 +128,23 @@ public class AdminCaller {
    * only an id and a name. {@code qits:agent} and {@code qits:admin-agent} stay refused (403): the
    * installation's roster of people is still no agent's business.
    *
-   * @return the admin calling, or for the desk an {@link Admin} naming its client and no account
+   * <p><b>A {@code qits:system} bearer reads it too</b> (qits-2999, owner's approval qits-3000): a
+   * platform service names a person by user name in the events it publishes (epic qits-2909), and a
+   * person's token carries only the subject, so the service resolves it here with its own
+   * self-minted bearer. Basic already admitted the same static client; the bearer is the same
+   * caller. No commission kind holds {@code qits:system} ({@code CommissionRoles}), so no agent,
+   * desk or workspace token gains this read by it.
+   *
+   * @return the admin calling, or for the desk or a service an {@link Admin} naming its client and
+   *     no account
    * @throws OAuthException 401 for a Basic pair or bearer that does not authenticate, 403 for one
    *     that does and is not allowed here
    * @throws AuthException 401 for no header and no live session
    */
   public Admin requireConfiguring(String authorization, String sessionToken, String refusal) {
     if (BearerCaller.isBearer(authorization)) {
-      JwtClaims claims = bearerCaller.requireAnyRole(authorization, ADMIN, DESK_ADMIN);
+      JwtClaims claims =
+          bearerCaller.requireAnyRole(authorization, ADMIN, DESK_ADMIN, BasicCaller.SYSTEM);
       if (!holds(claims, ADMIN)) {
         try {
           return new Admin(claims.getSubject(), null);

@@ -133,6 +133,13 @@ public class ProviderStates {
   public static final String A_PERSON_WITHOUT_THE_ADMIN_ROLE_SIGNED_IN_TO_THE_CLI =
       "a person without the admin role signed in to the CLI";
   public static final String NO_USER_WITH_THE_GIVEN_NAME = "no user with the given name";
+
+  /**
+   * A person, and a platform service's own {@code qits:system} bearer (qits-2999): the caller that
+   * resolves a subject to the user name its events carry (epic qits-2909).
+   */
+  public static final String A_PERSON_LISTED_BY_A_SERVICE_CLIENT_CALLING_WITH_ITS_BEARER =
+      "a person, listed by a service client calling with its bearer";
   public static final String AN_UNSPENT_REGISTER_TOKEN = "an unspent register token";
   public static final String NO_REGISTER_TOKEN_WITH_THE_GIVEN_VALUE =
       "no register token with the given value";
@@ -368,6 +375,9 @@ public class ProviderStates {
         A_PERSON_WITHOUT_THE_ADMIN_ROLE_SIGNED_IN_TO_THE_CLI,
         this::aPersonWithoutTheAdminRoleSignedInToTheCli);
     states.put(NO_USER_WITH_THE_GIVEN_NAME, this::noUserWithTheGivenName);
+    states.put(
+        A_PERSON_LISTED_BY_A_SERVICE_CLIENT_CALLING_WITH_ITS_BEARER,
+        this::aPersonListedByAServiceClientCallingWithItsBearer);
     states.put(AN_UNSPENT_REGISTER_TOKEN, this::anUnspentRegisterToken);
     states.put(
         NO_REGISTER_TOKEN_WITH_THE_GIVEN_VALUE, this::noRegisterTokenWithTheGivenValue);
@@ -793,6 +803,29 @@ public class ProviderStates {
         params("authorization", "Bearer " + bearer, "userId", id.toString()),
         List.of(bearer),
         List.of(id.toString()));
+  }
+
+  /**
+   * {@value #A_PERSON_LISTED_BY_A_SERVICE_CLIENT_CALLING_WITH_ITS_BEARER}: an account with no role,
+   * and {@value #CALLER}'s bearer minted by client credentials.
+   */
+  private Setup aPersonListedByAServiceClientCallingWithItsBearer() {
+    UUID id = UUID.randomUUID();
+    String username = "contract-" + id;
+    QuarkusTransaction.requiringNew()
+        .run(
+            () -> {
+              IdpUser row = new IdpUser();
+              row.id = id;
+              row.username = username;
+              row.createdAt = Instant.now();
+              users.persist(row);
+            });
+    String bearer = tokenService.clientCredentials(CALLER, CALLER_SECRET).accessToken();
+    return new Setup(
+        params("authorization", "Bearer " + bearer, "userId", id.toString()),
+        List.of(bearer),
+        List.of(username));
   }
 
   /** {@value #AN_ADMIN_SIGNED_IN_TO_THE_CLI}'s bearer, and a username no account holds. */
