@@ -161,8 +161,17 @@ ARG QITS_DOMAIN=wohlben.eu
 # mount form these two lines used to carry. `env=` needs a dockerfile frontend the BUILDER chooses,
 # and since the builds moved to the platform's buildkitd the frontend is the builder's to pick, not
 # this file's; the bare file mount is served identically by every frontend version.
+#
+# --- the Maven cache (qits-3025) ------------------------------------------------------------------
+# Downloads are kept between builds in a cache mount, so a build fetches only what is new. The local
+# repository is SPLIT: downloads go to `repository/cached/` (the mount, shared by every build on the
+# node) and anything this build installs goes to `repository/installed/`, which is not mounted and
+# is thrown away with the layer. So nothing a build installs can reach the shared cache.
+# Builds on one node use the mount at the same time, so the resolver takes file locks, kept inside
+# the mount so that all builds see the same lock files. Timeouts are in `.mvn/maven.config`.
 RUN --mount=type=secret,id=qits-client-id \
     --mount=type=secret,id=qits-client-secret \
+    --mount=type=cache,id=qits-maven-cached,target=/root/.m2/repository/cached \
     export QITS_MAVEN_AUTH_USR="$(cat /run/secrets/qits-client-id 2>/dev/null || true)"; \
     export QITS_MAVEN_AUTH_PSW="$(cat /run/secrets/qits-client-secret 2>/dev/null || true)"; \
     export QITS_MAVEN_REPOSITORY_URL="https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven"; \
@@ -176,6 +185,11 @@ RUN --mount=type=secret,id=qits-client-id \
     cp -a "$d" "$d.layer" && rm -rf "$d" && mv "$d.layer" "$d" && \
     ./mvnw -B -ntp -s .qits-maven-settings.xml -pl service -am package -Dnative -DskipTests \
       -Dqits.maven.repository.url="$QITS_MAVEN_REPOSITORY_URL" \
+      -Daether.enhancedLocalRepository.split=true \
+      -Daether.enhancedLocalRepository.splitRemoteRepository=true \
+      -Daether.syncContext.named.factory=file-lock \
+      -Daether.syncContext.named.nameMapper=file-gav \
+      -Daether.syncContext.named.basedir.locksDir=/root/.m2/repository/cached/.locks \
       -Dquarkus.native.native-image-xmx=4g \
       -Dquarkus.quinoa.package-manager-install=true \
       -Dquarkus.quinoa.package-manager-install.node-version=22.22.0 \
