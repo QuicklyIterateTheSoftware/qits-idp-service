@@ -27,6 +27,11 @@ host: idp
 # the deployer probes a 404 and rolls every deployment back as unhealthy.
 health_path: /idp/q/health/ready
 
+# THE MEMORY CEILING (qits-2986). The swarm service's --limit-memory; the native image sizes
+# its maximum heap at 80% of it, so it bounds heap and RSS together. Sized from the old
+# generation the service held on 2026-12-02; raise it if the service restarts on OOM.
+memory: 128m
+
 # THE STORE. A role and a database of this service's own on the platform's postgres, created before
 # the successor container starts and injected as QITS_RESOURCE_DB_URL / _USERNAME / _PASSWORD — the
 # generic contract the idp jar's datasource defaults read verbatim. The name is omitted, so the
