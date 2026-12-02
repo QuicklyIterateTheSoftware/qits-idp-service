@@ -71,8 +71,8 @@ import org.jose4j.keys.resolvers.VerificationKeyResolver;
  * <p>Do not widen any of the three exceptions to any other write, or to any other caller.
  *
  * <p>{@code GET /idp/api/user-subjects} (qits-2725) is a read, so it is none of the three: it takes
- * a {@code qits:admin} person's bearer or a {@code qits:desk-admin} one ({@link
- * AdminCaller#requireConfiguring}).
+ * a {@code qits:admin} person's bearer, a {@code qits:desk-admin} one or a {@code qits:system} one
+ * (qits-2999) ({@link AdminCaller#requireConfiguring}); a {@code qits:agent} bearer is 403.
  */
 @ApplicationScoped
 public class BearerCaller {

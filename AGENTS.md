@@ -183,6 +183,13 @@ the installation's roster of people, and its contract is "the same callers as th
 toggle's rules — the admin callers above plus a `qits:desk-admin` bearer. Do not widen `GET
 /api/users` to the desk instead: that one carries roles and keeps the mint's callers.
 
+**`GET /api/user-subjects` also admits a `qits:system` bearer** (qits-2999, the owner's approval
+qits-3000). A person's token carries only the subject, and a platform service must name people by
+user name in its events (epic qits-2909), so the service resolves it here with its own self-minted
+bearer; Basic already admitted the same static client. No commission kind holds `qits:system`, so
+this gives no agent, desk or workspace token anything. `qits:agent` stays 403 (`UserSubjectsTest`
+proves both), and the `qits:system` bearer stays 403 on `GET /api/users`.
+
 **`POST /api/gc/service-clients` is the other write that takes a bearer** (qits-878,
 `IdpGcController`): a `qits:system` bearer from this idp whose `sub` is a service client, beside the
 usual Basic pair. It is safe there and nowhere else because the door can only remove credentials —

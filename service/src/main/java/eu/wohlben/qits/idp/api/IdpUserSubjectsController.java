@@ -23,8 +23,9 @@ import org.jboss.resteasy.reactive.RestResponse;
  *
  * <p><b>The callers are the configuring ones</b> ({@link AdminCaller#requireConfiguring}): whoever
  * may change a toggle's rules — a {@code qits:admin} person (bearer or session), the delivery desk
- * ({@code qits:desk-admin}) — and a static {@code qits:system} client over Basic. {@code
- * qits:agent} and {@code qits:admin-agent} are 403.
+ * ({@code qits:desk-admin}) — and a static {@code qits:system} client, over Basic or with its own
+ * bearer (qits-2999: a platform service resolving a subject to the user name its events carry).
+ * {@code qits:agent} and {@code qits:admin-agent} are 403.
  *
  * <p><b>People only.</b> Agents and service clients are subjects too, but their ids are not
  * accounts; a rule names them by typing.

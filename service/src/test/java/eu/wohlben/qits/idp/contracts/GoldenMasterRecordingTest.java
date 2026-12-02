@@ -864,6 +864,11 @@ class GoldenMasterRecordingTest {
               "listUserSubjects",
               "/idp/api/user-subjects",
               403),
+          // --- a platform service naming people in its events (qits-2999) ----------------------
+          list(
+              ProviderStates.A_PERSON_LISTED_BY_A_SERVICE_CLIENT_CALLING_WITH_ITS_BEARER,
+              "listUserSubjects",
+              "/idp/api/user-subjects"),
           delete(
               ProviderStates.AN_ADMIN_SIGNED_IN_TO_THE_CLI,
               "deleteUser",
