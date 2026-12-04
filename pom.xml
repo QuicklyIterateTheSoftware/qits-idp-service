@@ -107,7 +107,7 @@
         <qits.mirror-service-pacts-qits-idp-service.version>2026.1103.231918</qits.mirror-service-pacts-qits-idp-service.version>
         <qits.observability-service-pacts-qits-idp-service.version>2026.1010.143256</qits.observability-service-pacts-qits-idp-service.version>
         <qits.orchestrator-service-pacts-qits-idp-service.version>2026.1102.54443</qits.orchestrator-service-pacts-qits-idp-service.version>
-        <qits.platform-access-monorepo-pacts-qits-idp-service.version>2026.1127.205740</qits.platform-access-monorepo-pacts-qits-idp-service.version>
+        <qits.platform-access-monorepo-pacts-qits-idp-service.version>2026.1204.1813</qits.platform-access-monorepo-pacts-qits-idp-service.version>
         <qits.projects-service-pacts-qits-idp-service.version>2026.1203.201850</qits.projects-service-pacts-qits-idp-service.version>
         <qits.system-runner-daemon-pacts-qits-idp-service.version>2026.1203.191035</qits.system-runner-daemon-pacts-qits-idp-service.version>
         <qits.system-service-pacts-qits-idp-service.version>2026.1103.220115</qits.system-service-pacts-qits-idp-service.version>
