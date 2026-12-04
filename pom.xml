@@ -117,6 +117,7 @@
         <qits.agents-service-pacts-qits-idp-service.version>2026.1126.91802</qits.agents-service-pacts-qits-idp-service.version>
         <qits.egress-service-pacts-qits-idp-service.version>2026.1125.151953</qits.egress-service-pacts-qits-idp-service.version>
         <qits.landing-app-pacts-qits-idp-service.version>2026.1128.214158</qits.landing-app-pacts-qits-idp-service.version>
+        <qits.githost-goservice-pacts-qits-idp-service.version>2026.1204.212533</qits.githost-goservice-pacts-qits-idp-service.version>
         <qits.maven.repository.url>https://registry.qits.wohlben.eu/artifacts/maven/maven</qits.maven.repository.url>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -335,6 +336,13 @@
                 <groupId>${project.groupId}</groupId>
                 <artifactId>qits-landing-app-pacts-qits-idp-service</artifactId>
                 <version>${qits.landing-app-pacts-qits-idp-service.version}</version>
+            </dependency>
+            <dependency>
+                <!-- Test scope at every declaration site: a consumer's pact, verified by
+                     ConsumerPactVerificationTest. -->
+                <groupId>${project.groupId}</groupId>
+                <artifactId>qits-githost-goservice-pacts-qits-idp-service</artifactId>
+                <version>${qits.githost-goservice-pacts-qits-idp-service.version}</version>
             </dependency>
             <dependency>
                 <!-- Test scope at every declaration site. -->
