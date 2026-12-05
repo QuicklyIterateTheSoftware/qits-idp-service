@@ -3,10 +3,11 @@ artifacts:
   - { type: docker, name: qits/qits-idp, sbom: .sbom/sbom.json }
 # The provider golden masters (epic qits-546): the platform packages `golden-masters/` as
 # `eu.wohlben.qits:qits-idp-golden-masters` and `@qits/idp-golden-masters`, each published only when
-# its content changed. GoldenMasterRecordingTest keeps them current.
+# its content changed, and as the Go module `qits.<QITS_DOMAIN>/qits-idp-golden-masters`, which Go
+# consumers build their pacts from (qits-3182). GoldenMasterRecordingTest keeps them current.
 contracts:
   application: qits-idp
-  golden-masters: { from: golden-masters/, packages: [maven, npm] }
+  golden-masters: { from: golden-masters/, packages: [maven, npm, go] }
   # The entity exposure map EntityExposureTest keeps current (qits-1945), bundled as entities.json
   # in @contracts/qits-idp by contract-docs.
   entities: docs/entities.json
