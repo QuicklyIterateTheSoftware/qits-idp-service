@@ -117,7 +117,7 @@
         <qits.agents-service-pacts-qits-idp-service.version>2026.1126.91802</qits.agents-service-pacts-qits-idp-service.version>
         <qits.egress-service-pacts-qits-idp-service.version>2026.1125.151953</qits.egress-service-pacts-qits-idp-service.version>
         <qits.landing-app-pacts-qits-idp-service.version>2026.1128.214158</qits.landing-app-pacts-qits-idp-service.version>
-        <qits.githost-goservice-pacts-qits-idp-service.version>2026.1204.212533</qits.githost-goservice-pacts-qits-idp-service.version>
+        <qits.githost-goservice-pacts-qits-idp-service.version>2026.1205.182647</qits.githost-goservice-pacts-qits-idp-service.version>
         <qits.maven.repository.url>https://registry.qits.wohlben.eu/artifacts/maven/maven</qits.maven.repository.url>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
