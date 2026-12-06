@@ -22,9 +22,11 @@ test that refuses to let the datasource baseline go missing. `<repositories>` in
 at `${qits.maven.repository.url}` (`https://registry.qits.wohlben.eu/artifacts/maven/maven` by
 default), which answers 401 without the commissioned client; `.qits-maven-settings.xml` mirrors the
 `qits-maven` repository id onto it — an exact id match, which is what gets past Maven's
-`external:http:*` blocker without permitting arbitrary HTTP repositories. `docker/Dockerfile` derives
-both that address and Central's from the one `QITS_DOMAIN` build-arg the CI recipe passes
-(`registry.qits.$QITS_DOMAIN`, `mirror.qits.$QITS_DOMAIN`). Those three files move together; a third
+`external:http:*` blocker without permitting arbitrary HTTP repositories. `docker/Dockerfile` takes
+both that address and Central's from the `QITS_MAVEN_REPOSITORY_URL`/`QITS_MAVEN_CENTRAL_URL`
+build args qits-ci passes (the node's artifacts mirror where it is on, qits-3004), and otherwise
+derives them from the one `QITS_DOMAIN` build-arg (`registry.qits.$QITS_DOMAIN`,
+`mirror.qits.$QITS_DOMAIN`). Those three files move together; a third
 platform jar needs none of them again.
 
 **The baseline is not a formality here.** Every other service asks this one for a token, so a
