@@ -145,6 +145,14 @@ COPY . .
 # second. The CI recipe passes QITS_DOMAIN; the default is the live platform's.
 ARG QITS_DOMAIN=wohlben.eu
 #
+# qits-ci passes QITS_MAVEN_REPOSITORY_URL and QITS_MAVEN_CENTRAL_URL as build args, set from the
+# step's own environment: on a node whose artifacts mirror is on the runner, they point at that
+# node's mirror instead of the two platform hosts above (qits-3004). Unset — every hand build, and
+# every CI build not on such a node — the RUN below falls back to deriving them from QITS_DOMAIN
+# exactly as it always has.
+ARG QITS_MAVEN_REPOSITORY_URL
+ARG QITS_MAVEN_CENTRAL_URL
+#
 # --- and the credential that answers the registry's 401 -------------------------------------------
 # Both hosts refuse an anonymous read, so that resolve needs one. It arrives as two BuildKit secret
 # mounts, which reach THIS `RUN`'s environment and nothing else — not a layer, not the image
@@ -174,8 +182,8 @@ RUN --mount=type=secret,id=qits-client-id \
     --mount=type=cache,id=qits-maven-cached,target=/root/.m2/repository/cached \
     export QITS_MAVEN_AUTH_USR="$(cat /run/secrets/qits-client-id 2>/dev/null || true)"; \
     export QITS_MAVEN_AUTH_PSW="$(cat /run/secrets/qits-client-secret 2>/dev/null || true)"; \
-    export QITS_MAVEN_REPOSITORY_URL="https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven"; \
-    export QITS_MAVEN_CENTRAL_URL="https://mirror.qits.$QITS_DOMAIN/mirror/maven/central"; \
+    export QITS_MAVEN_REPOSITORY_URL="${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven}"; \
+    export QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://mirror.qits.$QITS_DOMAIN/mirror/maven/central}"; \
     d=service/src/main/webui/dist/qits-platform-spa-idp/browser; \
     test -f "$d/index.html" || { \
       echo "No built client SPA at $d." >&2; \
