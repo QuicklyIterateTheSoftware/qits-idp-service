@@ -126,4 +126,30 @@ public class IdpMetadataTest {
         .body("keys[0].p", nullValue())
         .body("keys[0].q", nullValue());
   }
+
+  /**
+   * qits-3399: the deployer's gate reads readiness, and readiness carries the two documents above,
+   * fetched over this process's own listener with no credential. UP here is the same 200 the
+   * deployer will see on a healthy task.
+   */
+  @Test
+  public void readinessProvesDiscoveryAndTheKeySetAnswerAnonymously() {
+    given()
+        .when()
+        .get("/idp/q/health/ready")
+        .then()
+        .statusCode(200)
+        .body("status", equalTo("UP"))
+        .body(
+            "checks.find { it.name == '" + AnonymousSurfaceReadiness.NAME + "' }.status",
+            equalTo("UP"))
+        .body(
+            "checks.find { it.name == '"
+                + AnonymousSurfaceReadiness.NAME
+                + "' }.data.'/.well-known/openid-configuration'",
+            equalTo("200"))
+        .body(
+            "checks.find { it.name == '" + AnonymousSurfaceReadiness.NAME + "' }.data.'/jwks'",
+            equalTo("200"));
+  }
 }
