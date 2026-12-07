@@ -735,6 +735,40 @@ port and reads the outbox rows. `EventstreamPactTest` writes
 `pacts/qits-idp-service_qits-eventstream-javalib_qits-events-service.json`, the publish the library
 makes on this service's behalf; regenerate it with `-Dgolden.update=true`.
 
+## Direct ingress
+
+idp takes TLS on itself with `qits-ingress-core` (qits-3260), so that later it can be reached
+without the edge. It is in its adoption step: the edge still owns `idp.qits.<domain>`.
+
+| `deployments.yml` | What happens |
+| --- | --- |
+| no `tls` key | As before: plain HTTP on 8080. The edge does TLS and CORS. |
+| `tls: wildcard` (now) | The deployer hands over the platform certificate (swarm secrets) and sets `QITS_TLS_CERT_FILE`, `QITS_TLS_KEY_FILE` and `QITS_SERVED_HOSTS`. The library then turns on, at run time: TLS on 443, CORS for https pages under the domain (with credentials) and loopback pages (without), 421 for a TLS request to a name other than `idp.qits.<domain>`, and a 5 s shutdown delay. A renewal redeploys the service (`certificate_reload: restart`). Port 8080 is unchanged, and the edge still proxies to it. |
+| `tls: wildcard` and `ingress: direct` | The cutover, a later release: qits-dns points the name at the service. Nothing changes inside the service. |
+
+**What idp keeps off, and why.** Only TLS and CORS apply here. `application.properties` sets
+`qits.ingress.auth.enabled=false`, so the library's gate, credential normaliser, docker realm and
+session gate never act. idp judges its own credentials (`BearerCaller`, `BasicCaller`), and most
+of `/idp/` must stay anonymous: the login page, discovery, the key set, the token API and the
+login API. Every service reads discovery and the key set at boot, so a gate here would stop the
+platform. The edge never gated idp either. With the gate off, the `X-Qits-*` strip and the 400
+for dot segments are off too. idp reads only `X-Qits-Caller`, as a span attribute
+(qits-http-core); no decision depends on it.
+
+**Tests.** `ingress/EdgeModeIngressTest` and `ingress/DirectIngressTest` run the same assertions
+(`IdpSurface`: health, discovery, key set, client-credentials token, a wrong secret, token
+introspection, the login API, the PKCE bounce) without and with the certificate handed over, on
+the plain port and on the TLS port. `DirectIngressTest` also covers CORS, 421, the served
+certificate, and a PKCE sign-in from the landing page and from a loopback page over TLS.
+`ingress/IdpPackagedDirectIngressIT` proves the login page on both ports; like
+`IdpPackagedSurfaceIT` it needs the client built, so CI does not run it:
+
+    ./mvnw verify -DskipITs=false -Dit.test=IdpPackagedDirectIngressIT
+
+**Settings** (`qits deployments settings set`, applied on the next deploy):
+`QITS_INGRESS_TLS_ENABLED=false` turns all of it off with the certificate still handed over;
+`QITS_INGRESS_CORS_ENABLED=false` turns CORS off.
+
 ## Building and running
 
 `./mvnw verify` on a clone is the gate — no monorepo, no docker, no prior install. It does need two

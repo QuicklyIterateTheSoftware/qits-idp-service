@@ -58,6 +58,11 @@
              metrics reach qits-observability at its edge host. Published by
              qits-integrations-quarkus, like qits-http-core above. -->
         <qits.telemetry-core.version>2026.1106.507</qits.telemetry-core.version>
+        <!-- qits-ingress-core (qits-3260): TLS on 443 from the deployer's certificate (`tls:
+             wildcard`) and CORS. Off until the deployer hands over the certificate; the library
+             decides that at run time. This service keeps the library's gate off
+             (application.properties): idp judges its own credentials. -->
+        <qits.ingress-core.version>2026.1207.101150</qits.ingress-core.version>
         <!-- The user-story framework (test scope): this module's story catalogue —
              api/TokenIssuanceBootstrapIT plus the classes under api/../stories/ — is written as
              @UserStory methods, so a run that boots the packaged artifact also regenerates
@@ -430,6 +435,13 @@
                 <groupId>${project.groupId}</groupId>
                 <artifactId>qits-telemetry-core</artifactId>
                 <version>${qits.telemetry-core.version}</version>
+            </dependency>
+            <dependency>
+                <!-- TLS on 443 and CORS when the deployer hands over the certificate (qits-3260).
+                     Compile scope in `service` only. -->
+                <groupId>${project.groupId}</groupId>
+                <artifactId>qits-ingress-core</artifactId>
+                <version>${qits.ingress-core.version}</version>
             </dependency>
             <dependency>
                 <!-- The user-story framework, test scope at the use site. Same platform repository

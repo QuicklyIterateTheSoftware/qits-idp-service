@@ -94,3 +94,23 @@ resources: postgresql:db, postgresql:eventstream:qits_idp_eventstream, idp:clien
 # Its databases already sit on the private server (moved 2026-11-29 under qits-2819's both), so
 # this change moves nothing. Revert: `exposure: both` in a new release.
 exposure: private
+
+# TLS OF ITS OWN (qits-3260, adoption only). The deployer hands the service the platform certificate
+# as two swarm secrets, /run/secrets/qits-tls.crt and /run/secrets/qits-tls.key, names them in
+# QITS_TLS_CERT_FILE and QITS_TLS_KEY_FILE, and sets QITS_SERVED_HOSTS. (When qits-certificates
+# cannot answer, it falls back to the edge's certificate, mounted read-only at /run/qits/tls.) With
+# those set, qits-ingress-core serves TLS on 443 and CORS. Its gate stays OFF in
+# application.properties: idp judges its own credentials, and its anonymous paths (login page,
+# discovery, key set, token API) must stay anonymous. The plain port 8080 is unchanged, and the
+# edge still owns the name and proxies to it, so callers see no change. README, "Direct ingress".
+# Revert: delete these two lines, or set QITS_INGRESS_TLS_ENABLED=false to keep the certificate and
+# turn the service's own TLS and CORS off.
+#
+# certificate_reload: restart, because a swarm secret never changes inside a running task: the
+# deployer redeploys the service with the new certificate when one is issued for its name or the
+# one it holds expires. The default, memory, would leave it serving the old one.
+#
+# The cutover is a separate release: `ingress: direct`, which makes qits-dns answer the name with
+# this service's VIP. It needs these lines.
+tls: wildcard
+certificate_reload: restart

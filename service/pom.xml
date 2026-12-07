@@ -66,6 +66,14 @@
             <artifactId>qits-telemetry-core</artifactId>
         </dependency>
         <dependency>
+            <!-- Direct ingress (qits-3260): TLS on 443 from the certificate the deployer hands over
+                 for `tls: wildcard`, CORS, and 421 for a name this service does not serve. Adding it
+                 changes nothing: the library turns it on at run time only when QITS_TLS_CERT_FILE
+                 and QITS_TLS_KEY_FILE are set. Its gate stays off here (application.properties). -->
+            <groupId>${project.groupId}</groupId>
+            <artifactId>qits-ingress-core</artifactId>
+        </dependency>
+        <dependency>
             <!-- The named client `qits` (qits-428): this service's own qits:system bearer, minted by
                  client credentials FROM THIS VERY PROCESS — its auth-server-url is
                  http://localhost:8080/idp, a call to itself that never crosses the edge
@@ -169,6 +177,13 @@
         <dependency>
             <groupId>io.rest-assured</groupId>
             <artifactId>rest-assured</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <!-- Test certificates for the TLS listener (ingress/TlsFiles). Version from the Quarkus
+                 BOM. -->
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcpkix-jdk18on</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
