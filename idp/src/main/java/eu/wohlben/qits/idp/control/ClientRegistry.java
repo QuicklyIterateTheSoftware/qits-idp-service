@@ -32,9 +32,9 @@ import org.jboss.logging.Logger;
  * stated for itself ({@link CommissionedClaims}, already resolved into {@link
  * DynamicClients.StoredClient#claims()}). Nothing about a commission is read from its owner.
  *
- * <p><b>The commission's context kind and Git refs ride along</b> on the {@link IdpClient}, and
- * {@link TokenService} stamps them as {@code context_kind} and {@code git_refs}. A service client
- * has neither, so its token carries neither.
+ * <p><b>The commission's context kind, context id and Git refs ride along</b> on the {@link
+ * IdpClient}, and {@link TokenService} stamps them as {@code context_kind}, {@code context_id} and
+ * {@code git_refs}. A service client has none, so its token carries none.
  *
  * <p><b>Which secret a service client authenticated with is logged once per boot</b> (qits-880,
  * release 1): {@code service client <id> authenticated with its <current|previous> secret}. It was
@@ -137,6 +137,7 @@ public class ClientRegistry {
         SERVICE_CLIENT_ROLES,
         SERVICE_CLIENT_CLAIMS,
         null,
+        null,
         null);
   }
 
@@ -150,6 +151,7 @@ public class ClientRegistry {
         // already run them through CommissionedClaims, so this is the row, verbatim.
         stored.claims(),
         stored.contextKind(),
+        stored.contextId(),
         stored.gitRefs());
   }
 }

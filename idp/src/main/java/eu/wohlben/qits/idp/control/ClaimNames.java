@@ -51,6 +51,14 @@ public final class ClaimNames {
   public static final String CONTEXT_KIND = "context_kind";
 
   /**
+   * The commission's {@code contextId}, on every token of a commissioned client, next to {@link
+   * #CONTEXT_KIND} (qits-3259). Not grantable: the idp copies it from the stored commission, so a
+   * token names only the context its owner commissioned it for. qits-network-access matches it to
+   * the target a node's runner asks about.
+   */
+  public static final String CONTEXT_ID = "context_id";
+
+  /**
    * The actor of an exchanged token (RFC 8693 §4.1): {@code {"sub": "<actor client id>"}}, the
    * client that called on the subject's behalf. NOT grantable: only the token exchange sets it
    * ({@link TokenService#exchanged}), from the client that authenticated there, so no commission,

@@ -104,11 +104,12 @@ public class TokenExchangeTest {
   public void aCommissionedClientsClaimsAreCopiedAndNothingElse() throws Exception {
     String project = UUID.randomUUID().toString();
     String agent = UUID.randomUUID().toString();
+    String contextId = "exchange-" + UUID.randomUUID();
     DynamicClients.Commissioned client =
         dynamicClients.commission(
             "test-broad",
             "workspace",
-            "exchange-" + UUID.randomUUID(),
+            contextId,
             Map.of(ClaimNames.PROJECT, project, ClaimNames.AGENT, agent),
             List.of("refs/heads/ticket/exchange"));
     String subject = clientCredentials(client.client().clientId(), client.secret());
@@ -123,6 +124,7 @@ public class TokenExchangeTest {
     assertEquals(project, claims.getClaimValueAsString(ClaimNames.PROJECT));
     assertEquals(agent, claims.getClaimValueAsString(ClaimNames.AGENT));
     assertEquals("workspace", claims.getClaimValueAsString(ClaimNames.CONTEXT_KIND));
+    assertEquals(contextId, claims.getClaimValueAsString(ClaimNames.CONTEXT_ID));
     assertEquals(
         List.of("refs/heads/ticket/exchange"),
         claims.getStringListClaimValue(ClaimNames.GIT_REFS));
@@ -130,7 +132,7 @@ public class TokenExchangeTest {
     assertFalse(claims.hasClaim(ClaimNames.BRANCH), "a claim the subject lacks is not added");
     assertEquals(
         Set.of("iss", "aud", "iat", "exp", "jti", "sub", "groups", "project", "agent",
-            "context_kind", "git_refs", "act"),
+            "context_kind", "context_id", "git_refs", "act"),
         Set.copyOf(claims.getClaimNames()),
         "the copied claims, the exchanged token's own, and act — nothing else (no scope)");
   }
@@ -189,6 +191,10 @@ public class TokenExchangeTest {
     assertEquals(introspectedGroups, claims.getStringListClaimValue("groups"));
     assertEquals(project, claims.getClaimValueAsString(ClaimNames.PROJECT));
     assertEquals("workspace", claims.getClaimValueAsString(ClaimNames.CONTEXT_KIND));
+    assertEquals(
+        token.token().contextId(),
+        claims.getClaimValueAsString(ClaimNames.CONTEXT_ID),
+        "the stored context id, as introspection states it");
     assertEquals(
         List.of("refs/heads/ticket/exchange"),
         claims.getStringListClaimValue(ClaimNames.GIT_REFS));
@@ -312,7 +318,7 @@ public class TokenExchangeTest {
   public void theExchangeCopiesOnlyTheListedClaims() {
     assertEquals(
         List.of("sub", "groups", "project", "workspace", "branch", "agent", "entity",
-            "context_kind", "credential_type", "git_refs"),
+            "context_kind", "context_id", "credential_type", "git_refs"),
         TokenService.EXCHANGED_CLAIMS);
     assertFalse(ClaimNames.GRANTABLE.contains(ClaimNames.ACT), "act is never grantable");
   }

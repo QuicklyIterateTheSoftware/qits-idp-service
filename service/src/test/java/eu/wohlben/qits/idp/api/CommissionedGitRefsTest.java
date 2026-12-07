@@ -71,6 +71,7 @@ public class CommissionedGitRefsTest {
 
     assertFalse(claims.hasClaim("git_refs"), "a static service client stays unrestricted");
     assertFalse(claims.hasClaim("context_kind"), "and states no context");
+    assertFalse(claims.hasClaim("context_id"), "nor a context id");
   }
 
   @Test
@@ -84,6 +85,7 @@ public class CommissionedGitRefsTest {
 
     JwtClaims claims = claimsOf(commission.clientId(), commission.secret());
     assertEquals("refs-unstated", claims.getClaimValueAsString("context_kind"));
+    assertEquals("ctx-1", claims.getClaimValueAsString("context_id"), "the stored context id");
     assertFalse(claims.hasClaim("git_refs"), "no list stated is no claim — today's behaviour");
     assertNull(row(commission.clientId()).gitRefs, "and a null column");
   }
@@ -266,6 +268,35 @@ public class CommissionedGitRefsTest {
     assertEquals(
         List.of(TICKET),
         claimsOf(commission.clientId(), commission.secret()).getStringListClaimValue("git_refs"));
+  }
+
+  @Test
+  public void aTargetRunnersTokenNamesItsOwnTarget() throws Exception {
+    // qits-3259: qits-network-access lets a node's runner read only its own node's tunnel, by
+    // context_kind target-runner and context_id the target's id. qits-system commissions the
+    // runner with the target's UUID as the context id.
+    String targetId = java.util.UUID.randomUUID().toString();
+    Commission runner = created(OWNER, OWNER_SECRET, body("target-runner", targetId, null));
+
+    JwtClaims claims = claimsOf(runner.clientId(), runner.secret());
+    assertEquals(
+        List.of("qits:target-runner", "clients/" + runner.clientId()),
+        claims.getStringListClaimValue("groups"));
+    assertEquals("target-runner", claims.getClaimValueAsString("context_kind"));
+    assertEquals(targetId, claims.getClaimValueAsString("context_id"));
+  }
+
+  @Test
+  public void aCommissionMayNotStateItsOwnContextIdAsAClaim() {
+    // context_id comes from the stored commission only. A claims map naming it is refused, so no
+    // caller can make a credential for one context that names another.
+    commission(
+            OWNER,
+            OWNER_SECRET,
+            "{\"contextKind\":\"target-runner\",\"contextId\":\"ctx-mine\","
+                + "\"claims\":{\"context_id\":\"ctx-theirs\"}}")
+        .statusCode(400)
+        .body("error", equalTo("invalid_request"));
   }
 
   // --- C2: roles per context kind ---------------------------------------------------------------

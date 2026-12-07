@@ -23,6 +23,8 @@ import java.util.Optional;
  * @param claims granted claims, copied into the token verbatim
  * @param contextKind the commission's context kind, stamped as {@code context_kind}; null for a
  *     service client, which carries no such claim
+ * @param contextId the commission's context id, stamped as {@code context_id}; null for a service
+ *     client. Always the stored row's own column, never a stated claim (qits-3259).
  * @param gitRefs the Git refs this client may push, stamped as {@code git_refs}; null when no list
  *     was stated (every service client), which carries no such claim. Empty means "push nothing".
  */
@@ -32,6 +34,7 @@ public record IdpClient(
     List<String> roles,
     Map<String, String> claims,
     String contextKind,
+    String contextId,
     List<String> gitRefs) {
 
   /**

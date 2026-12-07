@@ -39,6 +39,6 @@ public class ClientRolesTest {
   }
 
   private static IdpClient client(String clientId, String... roles) {
-    return new IdpClient(clientId, null, List.of(roles), Map.of(), null, null);
+    return new IdpClient(clientId, null, List.of(roles), Map.of(), null, null, null);
   }
 }

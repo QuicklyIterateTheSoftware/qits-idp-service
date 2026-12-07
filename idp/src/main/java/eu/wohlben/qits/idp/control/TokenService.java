@@ -76,6 +76,7 @@ public class TokenService {
           ClaimNames.AGENT,
           ClaimNames.ENTITY,
           ClaimNames.CONTEXT_KIND,
+          ClaimNames.CONTEXT_ID,
           "credential_type",
           ClaimNames.GIT_REFS);
 
@@ -180,6 +181,7 @@ public class TokenService {
         CommissionRoles.forKind(token.contextKind()),
         token.claims(),
         token.contextKind(),
+        token.contextId(),
         token.gitRefs());
   }
 
@@ -220,6 +222,11 @@ public class TokenService {
     // gets neither, and a commission that stated no list gets no git_refs.
     if (client.contextKind() != null) {
       claims.put(ClaimNames.CONTEXT_KIND, client.contextKind());
+    }
+    // The commission's own context id (qits-3259), from the stored row only: no claims map can
+    // state it, because it is not grantable, and it is put after the stated claims.
+    if (client.contextId() != null) {
+      claims.put(ClaimNames.CONTEXT_ID, client.contextId());
     }
     if (client.gitRefs() != null) {
       claims.put(ClaimNames.GIT_REFS, client.gitRefs());

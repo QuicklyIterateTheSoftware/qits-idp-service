@@ -91,6 +91,7 @@ The token is RS256, carries a `kid`, and says:
 | `groups` | the client's roles (fixed in code), **plus `clients/<client id>`** — see below |
 | `project`, `workspace`, `branch`, `agent`, `entity` | `project=*` for a service client; a commission's own stated claims |
 | `context_kind` | commissioned clients only: the commission's `contextKind` |
+| `context_id` | commissioned clients only: the commission's `contextId`, from the stored row. Not grantable: a `claims` map naming it is refused (qits-3259) |
 | `git_refs` | commissioned clients only, and only when the commission stated a list — see [Git refs](#git-refs) |
 
 **`aud` is always `["qits-platform"]`, for every token this idp mints** — a service client's, a
@@ -146,7 +147,7 @@ here, RFC 8693, authenticating like a `client_credentials` caller:
 - **The answer** is `access_token`, `issued_token_type=urn:ietf:params:oauth:token-type:access_token`,
   `token_type=Bearer` and `expires_in`, never a refresh token. The token (`TokenService.exchanged`)
   copies `sub`, `groups`, `project`, `workspace`, `branch`, `agent`, `entity`, `context_kind`,
-  `credential_type` and `git_refs` from the subject — only those present, nothing added or dropped,
+  `context_id`, `credential_type` and `git_refs` from the subject — only those present, nothing added or dropped,
   so the exchange never widens access — and adds `act: {"sub": "<actor client id>"}`. `aud`, `iss`
   and `iat` are as for every token; `exp` is the smaller of the subject's `exp` and now +
   `qits.idp.token-exchange.ttl-seconds` (300), so an opaque subject's exchange lives 300 s.
@@ -476,7 +477,7 @@ The rules around them:
   value without the prefix is refused before any store read. The 200 carries `accessToken`: a JWT
   minted exactly as `/idp/token` would mint one for a commissioned client of that kind — `sub` the
   token's subject, `aud` `["qits-platform"]`, `groups` its kind's roles plus
-  `clients/<subject>`, its own `claims`, `context_kind` and `git_refs` — so the service behind the
+  `clients/<subject>`, its own `claims`, `context_kind`, `context_id` and `git_refs` — so the service behind the
   edge verifies an ordinary JWT. That JWT lives `qits.idp.token-introspection-jwt-ttl-seconds` (300
   by default), which is the upper bound on how long a deleted token keeps working **behind** the
   edge; at the edge the bound is its own cache, `qits.edge.auth.token-cache-ttl-ms` (15 s).

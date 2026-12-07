@@ -364,6 +364,7 @@ public class CommissionedTokensApiTest {
         PublishedJwks.audienceOf(claims),
         "the one audience, like every token's — nothing is read from the owner");
     assertEquals("ci-run", claims.getClaimValueAsString("context_kind"));
+    assertEquals("tok-introspect", claims.getClaimValueAsString("context_id"));
     assertEquals(List.of("refs/heads/a"), claims.getStringListClaimValue("git_refs"));
     assertEquals("qits", claims.getClaimValueAsString("project"), "the stated claim, verbatim");
     assertEquals(
