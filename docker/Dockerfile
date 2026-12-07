@@ -165,6 +165,11 @@ ARG QITS_MAVEN_CENTRAL_URL
 # without them still starts and fails at the first 401 with Maven naming the host. Pass your own
 # client to build by hand: `--secret id=qits-client-id,env=… --secret id=qits-client-secret,env=…`.
 #
+# The pair goes only to an https host under qits.$QITS_DOMAIN (qits-3401). On a node with the
+# artifacts mirror on, the two addresses above are the node mirror's plain http, which needs no
+# credential and whose hop nothing encrypts: the RUN empties the pair for such an address. Maven
+# 3.9.12 sends the pair as Basic after a 401, and anything on that hop can answer one.
+#
 # FILE FORM (`/run/secrets/<id>`, read into the command's own environment below), never the `env=`
 # mount form these two lines used to carry. `env=` needs a dockerfile frontend the BUILDER chooses,
 # and since the builds moved to the platform's buildkitd the frontend is the builder's to pick, not
@@ -184,6 +189,15 @@ RUN --mount=type=secret,id=qits-client-id \
     export QITS_MAVEN_AUTH_PSW="$(cat /run/secrets/qits-client-secret 2>/dev/null || true)"; \
     export QITS_MAVEN_REPOSITORY_URL="${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven}"; \
     export QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://mirror.qits.$QITS_DOMAIN/mirror/maven/central}"; \
+    for url in "$QITS_MAVEN_REPOSITORY_URL" "$QITS_MAVEN_CENTRAL_URL"; do \
+      host=; \
+      case "$url" in https://*) host=${url#https://}; host=${host%%/*}; host=${host%:[0-9]*} ;; esac; \
+      case "$host" in \
+        *[!A-Za-z0-9.-]* | "") QITS_MAVEN_AUTH_USR=; QITS_MAVEN_AUTH_PSW= ;; \
+        *.qits."$QITS_DOMAIN") ;; \
+        *) QITS_MAVEN_AUTH_USR=; QITS_MAVEN_AUTH_PSW= ;; \
+      esac; \
+    done; \
     d=service/src/main/webui/dist/qits-platform-spa-idp/browser; \
     test -f "$d/index.html" || { \
       echo "No built client SPA at $d." >&2; \
