@@ -55,7 +55,7 @@ Everything is served under `/idp`, the segment the gateway routes verbatim.
 | `DELETE /idp/api/passkeys/{credentialId}` | 204, remove one; 404 foreign or unknown; 409 for the account's only passkey while it has no password. |
 | `GET /idp/api/workstations` | the signed-in user's revocable Git workstation credentials. |
 | `DELETE /idp/api/workstations/{familyId}` | revoke one signed-in user's workstation refresh-token family. |
-| `GET /idp/q/health/ready` | readiness, where the deployment convention expects it. |
+| `GET /idp/q/health/ready` | readiness, where the deployment convention expects it. UP only once this process answers its own discovery document and key set with 200 to a request with no credential, over its plain port (`AnonymousSurfaceReadiness`, qits-3399), so a deploy whose anonymous surface is refused rolls back instead of going live. |
 | `GET /idp/` | the client — four routes, `/idp/login`, `/idp/register`, `/idp/clients` and `/idp/users`. |
 
 ### The client

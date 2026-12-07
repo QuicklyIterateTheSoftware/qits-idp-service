@@ -25,6 +25,10 @@ host: idp
 # The convention would derive the health path from the repository name, but the route path
 # deliberately did not move with the rename — the service still serves /idp. Without this line
 # the deployer probes a 404 and rolls every deployment back as unhealthy.
+#
+# Readiness also fetches discovery and the key set from this process with no credential and is DOWN
+# unless both answer 200 (AnonymousSurfaceReadiness, qits-3399): 2026.1207.134213 passed this
+# probe and went live while both answered 401.
 health_path: /idp/q/health/ready
 
 # THE MEMORY CEILING (qits-2986). The swarm service's --limit-memory; the native image sizes
