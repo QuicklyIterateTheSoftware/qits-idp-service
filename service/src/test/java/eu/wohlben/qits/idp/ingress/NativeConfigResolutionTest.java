@@ -32,6 +32,11 @@ import org.junit.jupiter.api.Test;
  * AbstractConfigBuilder} registers at ordinal 0. The JVM build reads the file at run time at 250,
  * so every {@code @QuarkusTest} and the packaged jar saw the gate off.
  *
+ * <p>qits-ingress-core 2026.1207.153532 fixed this in the library: its source now sits just above
+ * the defaults ({@code Integer.MIN_VALUE + 1000}), below "Runtime Values". So from that version an
+ * {@code application.properties} line holds in the native image too. idp keeps {@code
+ * IngressGateOff} all the same, so the gate does not depend on the library's ordinal.
+ *
  * <p>So this test builds no Quarkus application. It builds the configuration from the same parts
  * the native binary has: this module's {@code application.properties} (the prod profile) as
  * "Runtime Values" at 0, the deployer's variables as the environment at 300, and the run-time
@@ -74,8 +79,10 @@ class NativeConfigResolutionTest {
   }
 
   @Test
-  void anApplicationPropertiesLineDoesNotHoldInTheNativeImage() throws Exception {
+  void anApplicationPropertiesLineHoldsInTheNativeImageWithThisLibrary() throws Exception {
     // The released 2026.1207.134213: the line in application.properties, and no source of idp's.
+    // With qits-ingress-core 2026.1207.130104 the library's source (ordinal 150) won and the gate
+    // went on. From 2026.1207.153532 the library yields to "Runtime Values" and the line holds.
     Map<String, String> released = runtimeValues();
     released.put("qits.ingress.auth.enabled", "false");
     SmallRyeConfig config =
@@ -83,7 +90,9 @@ class NativeConfigResolutionTest {
             released,
             DEPLOYER,
             factory -> !factory.getClass().getSimpleName().equals("IngressGateOff"));
-    assertEquals("true", config.getRawValue("qits.ingress.auth.enabled"));
+    ConfigValue gate = config.getConfigValue("qits.ingress.auth.enabled");
+    assertEquals("false", gate.getValue());
+    assertTrue(gate.getSourceName().contains("Runtime Values"), gate.getSourceName());
   }
 
   @Test
