@@ -7,7 +7,7 @@
     <parent>
         <groupId>eu.wohlben.qits</groupId>
         <artifactId>qits-idp</artifactId>
-        <version>2026.1207.53423</version>
+        <version>2026.1207.63450</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -309,11 +309,6 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>qits-dns-service-pacts-qits-idp-service</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>qits-githost-service-pacts-qits-idp-service</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
