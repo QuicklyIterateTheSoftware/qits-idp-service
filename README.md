@@ -746,16 +746,24 @@ without the edge. It is in its adoption step: the edge still owns `idp.qits.<dom
 | `tls: wildcard` (now) | The deployer hands over the platform certificate (swarm secrets) and sets `QITS_TLS_CERT_FILE`, `QITS_TLS_KEY_FILE` and `QITS_SERVED_HOSTS`. The library then turns on, at run time: TLS on 443, CORS for https pages under the domain (with credentials) and loopback pages (without), 421 for a TLS request to a name other than `idp.qits.<domain>`, and a 5 s shutdown delay. A renewal redeploys the service (`certificate_reload: restart`). Port 8080 is unchanged, and the edge still proxies to it. |
 | `tls: wildcard` and `ingress: direct` | The cutover, a later release: qits-dns points the name at the service. Nothing changes inside the service. |
 
-**What idp keeps off, and why.** Only TLS and CORS apply here. `application.properties` sets
-`qits.ingress.auth.enabled=false`, so the library's gate, credential normaliser, docker realm and
-session gate never act. idp judges its own credentials (`BearerCaller`, `BasicCaller`), and most
+**What idp keeps off, and why.** Only TLS and CORS apply here. `api/IngressGateOff`, a run-time
+config source at ordinal 200, sets `qits.ingress.auth.enabled=false`, so the library's gate,
+credential normaliser, docker realm and session gate never act. It is a source and not a line in
+`application.properties` because the native image records that file at build time at ordinal 0
+("Runtime Values"), below the library's run-time 150: release 2026.1207.134213 had the line, and
+its gate was on (measured in the image with `smallrye.config.log.values`). The JVM build reads the
+file at 250, which is why no JVM test saw it. idp judges its own credentials (`BearerCaller`, `BasicCaller`), and most
 of `/idp/` must stay anonymous: the login page, discovery, the key set, the token API and the
 login API. Every service reads discovery and the key set at boot, so a gate here would stop the
 platform. The edge never gated idp either. With the gate off, the `X-Qits-*` strip and the 400
 for dot segments are off too. idp reads only `X-Qits-Caller`, as a span attribute
 (qits-http-core); no decision depends on it.
 
-**Tests.** `ingress/EdgeModeIngressTest` and `ingress/DirectIngressTest` run the same assertions
+**Tests.** `ingress/NativeConfigResolutionTest` resolves the configuration the way the native
+image does, under the deployer's variables: `application.properties` at 0, the environment at 300,
+the run-time sources from the class path. It proves the gate off, that a line in
+`application.properties` would not hold (the 2026.1207.134213 incident), and that no key the
+library sets is set in that file. `ingress/EdgeModeIngressTest` and `ingress/DirectIngressTest` run the same assertions
 (`IdpSurface`: health, discovery, key set, client-credentials token, a wrong secret, token
 introspection, the login API, the PKCE bounce) without and with the certificate handed over, on
 the plain port and on the TLS port. `DirectIngressTest` also covers CORS, 421, the served
@@ -767,7 +775,20 @@ certificate, and a PKCE sign-in from the landing page and from a loopback page o
 
 **Settings** (`qits deployments settings set`, applied on the next deploy):
 `QITS_INGRESS_TLS_ENABLED=false` turns all of it off with the certificate still handed over;
-`QITS_INGRESS_CORS_ENABLED=false` turns CORS off.
+`QITS_INGRESS_CORS_ENABLED=false` turns CORS off. The environment (300) outranks `IngressGateOff`
+(200), so `QITS_INGRESS_AUTH_ENABLED=true` would turn the gate on: never set it for idp.
+
+**Check a built image before it ships** (the JVM suite cannot see a native-only resolution): run
+it with the deployer's variables and a certificate pair, and read where the gate switch came from:
+
+    docker run --rm -v <dir with a pair>:/run/qits/tls:ro \
+      -e QITS_TLS_CERT_FILE=/run/qits/tls/<crt> -e QITS_TLS_KEY_FILE=/run/qits/tls/<key> \
+      -e QITS_SERVED_HOSTS=idp.qits.<domain> -e QITS_DOMAIN=<domain> <image> \
+      -Dquarkus.http.host=0.0.0.0 '-Dquarkus.log.category."io.smallrye.config".level=DEBUG' \
+      -Dsmallrye.config.log.values=true 2>&1 | grep 'qits.ingress.auth.enabled was loaded'
+
+It must say `qits-idp ingress gate off` with the value `false`. Without a database the service
+stops after this line; that does not matter for the check.
 
 ## Building and running
 
