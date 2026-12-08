@@ -102,20 +102,20 @@
              segment loads exactly like qits-ci-service's two-part one. -->
         <qits.artifacts-service-pacts-qits-idp-service.version>2026.1207.184103</qits.artifacts-service-pacts-qits-idp-service.version>
         <qits.bootstrap-cli-pacts-qits-idp-service.version>2026.1019.121537</qits.bootstrap-cli-pacts-qits-idp-service.version>
-        <qits.ci-service-pacts-qits-idp-service.version>2026.1102.40410</qits.ci-service-pacts-qits-idp-service.version>
+        <qits.ci-service-pacts-qits-idp-service.version>2026.1208.20246</qits.ci-service-pacts-qits-idp-service.version>
         <qits.containers-service-pacts-qits-idp-service.version>2026.1207.223020</qits.containers-service-pacts-qits-idp-service.version>
-        <qits.deployments-service-pacts-qits-idp-service.version>2026.1103.124004</qits.deployments-service-pacts-qits-idp-service.version>
+        <qits.deployments-service-pacts-qits-idp-service.version>2026.1208.35950</qits.deployments-service-pacts-qits-idp-service.version>
         <qits.edge-service-pacts-qits-idp-service.version>2026.1103.181625</qits.edge-service-pacts-qits-idp-service.version>
         <qits.events-service-pacts-qits-idp-service.version>2026.1207.142244</qits.events-service-pacts-qits-idp-service.version>
-        <qits.maintenance-service-pacts-qits-idp-service.version>2026.1102.15751</qits.maintenance-service-pacts-qits-idp-service.version>
+        <qits.maintenance-service-pacts-qits-idp-service.version>2026.1208.11131</qits.maintenance-service-pacts-qits-idp-service.version>
         <qits.mirror-service-pacts-qits-idp-service.version>2026.1207.72920</qits.mirror-service-pacts-qits-idp-service.version>
         <qits.observability-service-pacts-qits-idp-service.version>2026.1207.122557</qits.observability-service-pacts-qits-idp-service.version>
         <qits.orchestrator-service-pacts-qits-idp-service.version>2026.1207.203100</qits.orchestrator-service-pacts-qits-idp-service.version>
-        <qits.platform-access-monorepo-pacts-qits-idp-service.version>2026.1204.1813</qits.platform-access-monorepo-pacts-qits-idp-service.version>
-        <qits.projects-service-pacts-qits-idp-service.version>2026.1203.201850</qits.projects-service-pacts-qits-idp-service.version>
-        <qits.system-runner-daemon-pacts-qits-idp-service.version>2026.1207.94833</qits.system-runner-daemon-pacts-qits-idp-service.version>
+        <qits.platform-access-monorepo-pacts-qits-idp-service.version>2026.1207.234642</qits.platform-access-monorepo-pacts-qits-idp-service.version>
+        <qits.projects-service-pacts-qits-idp-service.version>2026.1208.4254</qits.projects-service-pacts-qits-idp-service.version>
+        <qits.system-runner-daemon-pacts-qits-idp-service.version>2026.1208.10736</qits.system-runner-daemon-pacts-qits-idp-service.version>
         <qits.system-service-pacts-qits-idp-service.version>2026.1103.220115</qits.system-service-pacts-qits-idp-service.version>
-        <qits.workspaces-service-pacts-qits-idp-service.version>2026.1204.11925</qits.workspaces-service-pacts-qits-idp-service.version>
+        <qits.workspaces-service-pacts-qits-idp-service.version>2026.1207.235723</qits.workspaces-service-pacts-qits-idp-service.version>
         <qits.docs-service-pacts-qits-idp-service.version>2026.1103.164356</qits.docs-service-pacts-qits-idp-service.version>
         <qits.network-access-service-pacts-qits-idp-service.version>2026.1207.214611</qits.network-access-service-pacts-qits-idp-service.version>
         <qits.agents-service-pacts-qits-idp-service.version>2026.1207.203102</qits.agents-service-pacts-qits-idp-service.version>
