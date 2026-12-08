@@ -13,5 +13,6 @@
     "refs/heads/ticket/contract",
     "refs/heads/ticket/contract-*"
   ],
-  "createdAt": "2026-01-01T00:00:00Z"
+  "createdAt": "2026-01-01T00:00:00Z",
+  "expiresAt": null
 }

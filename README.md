@@ -445,9 +445,16 @@ commission API.
 
 The rules around them:
 
-- **A token has no expiry.** There is no TTL and no deadline column: its lifetime is its context's,
-  exactly like a commissioned client's. **Deleting it is the whole revocation, and it is immediate
-  for the next introspection** — nothing caches a token here.
+- **A token's lifetime is its context's**, exactly like a commissioned client's. **Deleting it is
+  the revocation, and it is immediate for the next introspection** — nothing caches a token here.
+- **An owner may also give it an expiry** (qits-3509): `"expiresIn": <seconds>` in the commission,
+  1 up to `qits.idp.token-max-expires-in-seconds` (one day), else a 400 with nothing written. Left
+  out, the token has no expiry, as before. The answer, the listing and the introspection carry
+  `expiresAt` (null without one). From `expiresAt` on the token is refused like a deleted one —
+  introspection, a bearer read here, a self-delete and the token exchange alike — and the JWT an
+  introspection mints, or an exchange, never outlives it. The check is lazy: the row stays, and the
+  owner's listing shows it, until the owner deletes it. It is a backstop for an owner that dies
+  before it deletes, not a second way to manage tokens.
 - **The value is `qits_tok_` plus 32 random bytes, base64url**, so a hop recognises a token without
   asking — the edge sends a `qits_tok_` bearer to introspection and anything else to the JWKS check,
   and never the other way round. The row holds a SHA-256 of it; a dump of the store mints nothing.

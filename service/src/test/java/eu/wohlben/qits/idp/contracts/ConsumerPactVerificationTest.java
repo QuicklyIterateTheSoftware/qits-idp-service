@@ -388,6 +388,11 @@ class ConsumerPactVerificationTest {
     return states.params(ProviderStates.A_CI_RUNS_TOKEN_BEING_COMMISSIONED_WITHOUT_A_GIT_SCOPE);
   }
 
+  @State(ProviderStates.A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_EXPIRE)
+  Map<String, String> aReleaseStepsTokenBeingCommissionedToExpire() {
+    return states.params(ProviderStates.A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_EXPIRE);
+  }
+
   @State(ProviderStates.A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_PUSH_ITS_AUTOMATION_BRANCH)
   Map<String, String> aReleaseStepsTokenBeingCommissionedToPushItsAutomationBranch() {
     return states.params(

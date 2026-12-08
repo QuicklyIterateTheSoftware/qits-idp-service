@@ -105,6 +105,7 @@ erDiagram
     string context_id "not null, length 256"
     string context_kind "not null, length 32"
     instant created_at "not null"
+    instant expires_at
     text git_refs
     string owner "not null, length 128"
     string subject UK "not null, length 128"

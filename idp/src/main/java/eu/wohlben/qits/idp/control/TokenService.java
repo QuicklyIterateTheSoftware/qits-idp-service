@@ -149,10 +149,12 @@ public class TokenService {
    * <p><b>The one difference is its lifetime</b>: {@code
    * qits.idp.token-introspection-jwt-ttl-seconds}, not {@code qits.idp.token-ttl-seconds}.
    * Deleting the row refuses the next introspection at once, but a JWT already handed out behind
-   * the edge lives out its {@code exp}; this TTL is the upper bound on that.
+   * the edge lives out its {@code exp}; this TTL is the upper bound on that. A token with an
+   * expiry (qits-3509) gets the smaller of that TTL and the whole seconds it has left, so the JWT
+   * never outlives the token.
    *
-   * @return empty when the token's owner is no longer a service client — the token is then refused
-   *     like a deleted one
+   * @return empty when the token's owner is no longer a service client, or the token has less than
+   *     a second left — the token is then refused like a deleted one
    */
   public Optional<CommissionedTokenGrant> forCommissionedToken(StoredToken token) {
     if (!clients.isServiceClient(token.owner())) {
@@ -161,12 +163,18 @@ public class TokenService {
           LoggableClientId.of(token.subject()), LoggableClientId.of(token.owner()));
       return Optional.empty();
     }
+    long ttl = introspectionJwtTtlSeconds;
+    if (token.expiresAt() != null) {
+      ttl = Math.min(ttl, token.expiresAt().getEpochSecond() - Instant.now().getEpochSecond());
+      if (ttl < 1) {
+        return Optional.empty();
+      }
+    }
     IdpClient asClient = asClient(token);
-    String jwt = signFor(asClient, introspectionJwtTtlSeconds);
+    String jwt = signFor(asClient, ttl);
     return Optional.of(
         new CommissionedTokenGrant(
-            new IssuedToken(jwt, introspectionJwtTtlSeconds, AUDIENCES),
-            List.copyOf(ClientRoles.mintedFor(asClient))));
+            new IssuedToken(jwt, ttl, AUDIENCES), List.copyOf(ClientRoles.mintedFor(asClient))));
   }
 
   /**
@@ -238,7 +246,8 @@ public class TokenService {
    * A commissioned token as a token-exchange subject, or as a bearer on a read door ({@code
    * BearerCaller}, qits-2725): the claims its introspection JWT would carry
    * ({@link #forCommissionedToken}) — {@code sub}, {@code groups} and the row's claims, kind and
-   * Git refs — with no {@code exp}, because the token has none.
+   * Git refs — and {@code exp} only when the token has an expiry (qits-3509), so an exchange
+   * never outlives it.
    *
    * @return empty when the token's owner is no longer a service client, exactly as introspection
    *     refuses it
@@ -255,6 +264,9 @@ public class TokenService {
     claims.put("sub", asClient.clientId());
     claims.put("groups", List.copyOf(ClientRoles.mintedFor(asClient)));
     claims.putAll(identityClaims(asClient));
+    if (token.expiresAt() != null) {
+      claims.put("exp", token.expiresAt().getEpochSecond());
+    }
     return Optional.of(claims);
   }
 

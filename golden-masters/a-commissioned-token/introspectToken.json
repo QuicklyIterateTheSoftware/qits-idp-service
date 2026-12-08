@@ -9,5 +9,6 @@
   "contextKind": "contract",
   "contextId": "run-1",
   "accessToken": "opaque",
-  "expiresIn": 300
+  "expiresIn": 300,
+  "expiresAt": null
 }

@@ -9,12 +9,14 @@ import eu.wohlben.qits.idp.persistence.IdpTokenRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 /**
@@ -28,10 +30,15 @@ import org.jboss.logging.Logger;
  * only way to learn anything from one is to ask here, so the row is the single truth, and deleting
  * it is revocation that is immediate for the very next introspection.
  *
- * <p><b>No expiry and no TTL.</b> The lifetime is the context's, exactly as for a commissioned
- * client: the owner that commissioned the token deletes it when the context ends, or the token
- * hands itself back. Deleting the row is the whole revocation; there is no deadline column to
- * enforce and no second way for a token to end.
+ * <p><b>The lifetime is the context's.</b> The owner that commissioned the token deletes it when
+ * the context ends, or the token hands itself back. Deleting the row is the revocation.
+ *
+ * <p><b>An owner may also give a token an expiry</b> (qits-3509): {@code expiresIn} seconds at
+ * commission time, at most {@code qits.idp.token-max-expires-in-seconds}. It is a backstop for an
+ * owner that dies before it deletes: past {@code expiresAt} the token no longer introspects, so
+ * nothing accepts it, and the JWT an introspection mints never outlives it. The check is lazy, as
+ * for sessions: the row stays, and the owner's listing shows it with its {@code expiresAt}, until
+ * the owner deletes it. A commission without {@code expiresIn} has no expiry, as before.
  *
  * <p><b>What a token carries is decided exactly as for a commissioned client of the same kind.</b>
  * The same kind and context rules ({@link Context}), the same claims rule ({@link
@@ -84,6 +91,7 @@ public class CommissionedTokens {
    * @param claims the claims this commission stated, already parsed; empty is the ordinary case
    * @param gitRefs the Git refs this token may push; null when no list was stated, empty for "push
    *     nothing"
+   * @param expiresAt when the token stops working; null when it has no expiry
    */
   public record StoredToken(
       UUID id,
@@ -93,12 +101,27 @@ public class CommissionedTokens {
       String contextId,
       Map<String, String> claims,
       List<String> gitRefs,
-      Instant createdAt) {}
+      Instant createdAt,
+      Instant expiresAt) {}
 
   /** A fresh commission, with the value that exists only in this answer. */
   public record Commissioned(StoredToken token, String value) {}
 
   @Inject IdpTokenRepository repository;
+
+  /** The longest {@code expiresIn} a commission may ask for. See the key's comment. */
+  @ConfigProperty(name = "qits.idp.token-max-expires-in-seconds")
+  long maxExpiresInSeconds;
+
+  /** A token with no expiry: {@link #commission(String, String, String, Map, List, Long)}. */
+  public Commissioned commission(
+      String owner,
+      String contextKind,
+      String contextId,
+      Map<String, String> claims,
+      List<String> gitRefs) {
+    return commission(owner, contextKind, contextId, claims, gitRefs, null);
+  }
 
   /**
    * Commission a token for one context.
@@ -108,24 +131,30 @@ public class CommissionedTokens {
    *     CommissionedClaims}
    * @param gitRefs the Git refs the token may push, or null for "no scope stated" — see {@link
    *     GitRefs}
+   * @param expiresIn seconds from now until the token stops working, or null for no expiry
    * @throws OAuthException {@code invalid_request} (400) when the kind or id is not one this
-   *     service will put in a subject and a row, a stated claim is not one it will grant, or the
-   *     Git refs break a rule
+   *     service will put in a subject and a row, a stated claim is not one it will grant, the Git
+   *     refs break a rule, or {@code expiresIn} is not between 1 and the server maximum
    */
   public Commissioned commission(
       String owner,
       String contextKind,
       String contextId,
       Map<String, String> claims,
-      List<String> gitRefs) {
+      List<String> gitRefs,
+      Long expiresIn) {
     // Every rule is checked BEFORE anything is generated or written, exactly as for a commissioned
     // client: a refusal costs the caller a 400 and leaves no row and no value behind.
     Context context = Context.validated(contextKind, contextId);
     Map<String, String> stated = CommissionedClaims.stated(claims);
     List<String> refs = GitRefs.stated(gitRefs);
+    checkExpiresIn(expiresIn);
+    // To the microsecond, as the store keeps it, so the answer and a later listing agree.
+    Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
+    Instant expiresAt = expiresIn == null ? null : now.plusSeconds(expiresIn);
 
     if (FIXED_SUBJECT_KINDS.contains(context.kind())) {
-      return commissionFixed(owner, context, stated, refs);
+      return commissionFixed(owner, context, stated, refs, now, expiresAt);
     }
 
     String value = TokenValue.mint();
@@ -138,7 +167,8 @@ public class CommissionedTokens {
     row.contextId = context.id();
     row.claims = CommissionedClaims.format(stated);
     row.gitRefs = GitRefs.format(refs);
-    row.createdAt = Instant.now();
+    row.createdAt = now;
+    row.expiresAt = expiresAt;
 
     // A bare insert, so DbRetry.inNewTx rather than DbRetry.call, for the reason DynamicClients
     // gives: a commit whose acknowledgement was lost is REPORTED, not repeated, because repeating
@@ -149,13 +179,29 @@ public class CommissionedTokens {
     // The subject, never the value; the claim names and the ref count, never their values — the
     // same rule as a commissioned client's log line, for the same reasons.
     LOG.infof(
-        "commissioned token %s for owner %s, context kind %s, scoped by %s, git refs %s",
+        "commissioned token %s for owner %s, context kind %s, scoped by %s, git refs %s, expires %s",
         LoggableClientId.of(stored.subject()),
         LoggableClientId.of(owner),
         stored.contextKind(),
         stated.isEmpty() ? "nothing" : stated.keySet(),
-        refs == null ? "not stated" : refs.size() + " entries");
+        refs == null ? "not stated" : refs.size() + " entries",
+        expiresAt == null ? "never" : expiresAt);
     return new Commissioned(stored, value);
+  }
+
+  /**
+   * The rule for {@code expiresIn}: null, or 1 up to {@code qits.idp.token-max-expires-in-seconds}.
+   * A larger value is refused rather than cut down, so an owner never holds a token that ends
+   * sooner than it asked for without being told.
+   */
+  private void checkExpiresIn(Long expiresIn) {
+    if (expiresIn == null) {
+      return;
+    }
+    if (expiresIn < 1 || expiresIn > maxExpiresInSeconds) {
+      throw OAuthException.invalidRequest(
+          "expiresIn must be between 1 and " + maxExpiresInSeconds + " seconds");
+    }
   }
 
   /**
@@ -172,7 +218,12 @@ public class CommissionedTokens {
    * first wrote, which it then rotates or is refused, exactly as if it had arrived a moment later.
    */
   private Commissioned commissionFixed(
-      String owner, Context context, Map<String, String> stated, List<String> refs) {
+      String owner,
+      Context context,
+      Map<String, String> stated,
+      List<String> refs,
+      Instant now,
+      Instant expiresAt) {
     if (!FIXED_CONTEXT_ID.matcher(context.id()).matches()) {
       throw OAuthException.invalidRequest(
           "contextId of a "
@@ -182,17 +233,16 @@ public class CommissionedTokens {
     }
     String subject = SUBJECT_PREFIX + context.kind() + "-" + context.id();
     String value = TokenValue.mint();
-    Instant now = Instant.now();
 
     Fixed outcome;
     try {
-      outcome = rotateOrInsert(owner, context, subject, value, stated, refs, now);
+      outcome = rotateOrInsert(owner, context, subject, value, stated, refs, now, expiresAt);
     } catch (RuntimeException e) {
       if (!isConstraintViolation(e)) {
         throw e;
       }
       // Another commission of this subject won the insert between our read and our write.
-      outcome = rotateOrInsert(owner, context, subject, value, stated, refs, now);
+      outcome = rotateOrInsert(owner, context, subject, value, stated, refs, now, expiresAt);
     }
     if (outcome.heldBy() != null) {
       LOG.warnf(
@@ -228,7 +278,8 @@ public class CommissionedTokens {
       String value,
       Map<String, String> stated,
       List<String> refs,
-      Instant now) {
+      Instant now,
+      Instant expiresAt) {
     return DbRetry.inNewTx(
         "commission a fixed-subject idp token",
         () -> {
@@ -249,6 +300,7 @@ public class CommissionedTokens {
           row.claims = CommissionedClaims.format(stated);
           row.gitRefs = GitRefs.format(refs);
           row.createdAt = now;
+          row.expiresAt = expiresAt;
           if (!rotated) {
             repository.persist(row);
           }
@@ -273,7 +325,8 @@ public class CommissionedTokens {
    *
    * <p><b>A value that is not shaped like a token costs nothing</b>: no hash and no store read, so
    * a JWT or a stray header sent here by mistake is answered in memory. Otherwise the value is
-   * hashed and looked up by that hash.
+   * hashed and looked up by that hash. A token past its {@code expiresAt} is answered like a
+   * deleted one: empty.
    *
    * <p><b>There is no cache, deliberately.</b> {@link DynamicClients} caches because a token
    * request is the platform's whole call graph; this read is behind the edge's own short cache
@@ -291,7 +344,7 @@ public class CommissionedTokens {
             "introspect an idp token",
             () -> {
               IdpToken row = repository.findByHash(hash);
-              return row == null ? null : toStored(row);
+              return row == null || expired(row, Instant.now()) ? null : toStored(row);
             });
     // DEBUG only: this runs on every edge cache miss, and the subject is all that is worth naming.
     if (found == null) {
@@ -392,6 +445,11 @@ public class CommissionedTokens {
     return true;
   }
 
+  /** Past its expiry. A row without one never expires. */
+  private static boolean expired(IdpToken row, Instant now) {
+    return row.expiresAt != null && !row.expiresAt.isAfter(now);
+  }
+
   private static StoredToken toStored(IdpToken row) {
     return new StoredToken(
         row.id,
@@ -401,7 +459,8 @@ public class CommissionedTokens {
         row.contextId,
         CommissionedClaims.parse(row.claims),
         GitRefs.parse(row.gitRefs),
-        row.createdAt);
+        row.createdAt,
+        row.expiresAt);
   }
 
   /**

@@ -19,6 +19,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -35,8 +36,9 @@ import org.jboss.resteasy.reactive.RestResponse;
  * GET} lists what the caller commissioned so a crash leaks nothing nobody can see, {@code DELETE}
  * ends one, and {@code PUT …/git-refs} replaces the Git refs a token may push. {@code POST
  * /introspect} is the fifth verb, the edge's: it turns a value into the identity behind it and a
- * short JWT for the service behind the edge. The lifetime model — no expiry, deleting the row is
- * the whole revocation — is in {@link CommissionedTokens}; this class is the boundary.
+ * short JWT for the service behind the edge. The lifetime model — deleting the row is the
+ * revocation, and an optional expiry is the backstop — is in {@link CommissionedTokens}; this class
+ * is the boundary.
  *
  * <p><b>The caller authenticates with its own Basic pair</b>, through {@link BasicCaller}, for the
  * reasons {@link IdpClientsController} gives: the platform's services already hold one, so it adds
@@ -63,9 +65,16 @@ public class IdpTokensController {
    * Which context the token is for, and what that context is about. The same four members, with
    * the same rules, as a commissioned client's {@link IdpClientsController.CommissionRequest}:
    * {@code claims} and {@code gitRefs} are optional, and absent means "states nothing".
+   *
+   * <p>{@code expiresIn} (qits-3509) is optional too: seconds until the token stops working, 1 up
+   * to {@code qits.idp.token-max-expires-in-seconds}. Absent means no expiry.
    */
   public record CommissionRequest(
-      String contextKind, String contextId, Map<String, String> claims, List<String> gitRefs) {}
+      String contextKind,
+      String contextId,
+      Map<String, String> claims,
+      List<String> gitRefs,
+      Long expiresIn) {}
 
   /**
    * The answer to a commission. <b>The token is in this response and nowhere else</b> — the store
@@ -80,7 +89,8 @@ public class IdpTokensController {
       String contextId,
       Map<String, String> claims,
       List<String> gitRefs,
-      String createdAt) {}
+      String createdAt,
+      String expiresAt) {}
 
   /** One live token, as the owner's reconcile reads it. No value, ever. */
   public record TokenView(
@@ -91,7 +101,8 @@ public class IdpTokensController {
       String contextId,
       Map<String, String> claims,
       List<String> gitRefs,
-      String createdAt) {}
+      String createdAt,
+      String expiresAt) {}
 
   /**
    * The value the edge read off a {@code Bearer} header. In a JSON body rather than a path or query
@@ -109,8 +120,8 @@ public class IdpTokensController {
    *
    * <p>{@code roles} are exactly the {@code groups} of {@code accessToken} — the kind's fixed roles
    * plus the token's own {@code clients/<subject>} — so the edge can build its identity headers
-   * without decoding what it was just handed. {@code expiresIn} is the JWT's lifetime in seconds;
-   * the token itself has none.
+   * without decoding what it was just handed. {@code expiresIn} is the JWT's lifetime in seconds.
+   * {@code expiresAt} is the token's own expiry, null when it has none; the JWT never outlives it.
    */
   public record IntrospectionResponse(
       String tokenId,
@@ -121,7 +132,8 @@ public class IdpTokensController {
       String contextKind,
       String contextId,
       String accessToken,
-      long expiresIn) {}
+      long expiresIn,
+      String expiresAt) {}
 
   @Inject BasicCaller caller;
 
@@ -157,7 +169,8 @@ public class IdpTokensController {
             request.contextKind(),
             request.contextId(),
             request.claims(),
-            request.gitRefs());
+            request.gitRefs(),
+            request.expiresIn());
     StoredToken token = issued.token();
     return RestResponse.ResponseBuilder.create(
             Response.Status.CREATED,
@@ -170,7 +183,8 @@ public class IdpTokensController {
                 token.contextId(),
                 token.claims(),
                 token.gitRefs(),
-                token.createdAt().toString()))
+                token.createdAt().toString(),
+                instant(token.expiresAt())))
         // The body holds a credential. Same rule as the token response and the clients door.
         .header(HttpHeaders.CACHE_CONTROL, "no-store")
         .header("Pragma", "no-cache")
@@ -226,7 +240,8 @@ public class IdpTokensController {
                 token.contextKind(),
                 token.contextId(),
                 grant.token().accessToken(),
-                grant.token().expiresInSeconds()))
+                grant.token().expiresInSeconds(),
+                instant(token.expiresAt())))
         // The body carries a bearer. Never cached here; the edge's cache is its own decision.
         .header(HttpHeaders.CACHE_CONTROL, "no-store")
         .header("Pragma", "no-cache")
@@ -238,8 +253,8 @@ public class IdpTokensController {
   }
 
   /**
-   * The caller's own live tokens — the reconciliation read. Never a value, and never another
-   * owner's.
+   * The caller's own tokens — the reconciliation read. Never a value, and never another owner's.
+   * An expired token is still listed, with its {@code expiresAt}, until its owner deletes it.
    *
    * <p><b>A read, so {@code qits:agent} is accepted beside {@code qits:system}</b>, exactly as on
    * {@code GET /idp/api/clients}: agents keep every read and lose only writes.
@@ -370,6 +385,12 @@ public class IdpTokensController {
         token.contextId(),
         token.claims(),
         token.gitRefs(),
-        token.createdAt().toString());
+        token.createdAt().toString(),
+        instant(token.expiresAt()));
+  }
+
+  /** An instant as the answers spell it, or null. */
+  private static String instant(Instant at) {
+    return at == null ? null : at.toString();
   }
 }

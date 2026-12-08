@@ -465,7 +465,11 @@ Two things about the shipped V1:
 `idp_client`, because a token is looked up by the hash of what a caller presents and has a
 generated uuid key and a separate readable `subject`. It has **no expiry column, by design** —
 every use is an introspection, so deleting the row is the whole revocation. `claims` and `git_refs`
-are V5's and V7's formats verbatim. See `CommissionedTokens` and `TokenValue`.
+are V5's and V7's formats verbatim. See `CommissionedTokens` and `TokenValue`. **V13 adds
+`idp_token.expires_at`** (qits-3509), nullable: an owner may state `expiresIn` as a backstop for
+an owner that dies before it deletes. Null, which every older row says, is still "no expiry", and
+the check is lazy (`CommissionedTokens.introspect`), as for sessions. V9's header still says "no
+expiry column"; it is applied, so it stays as it is.
 
 ## Adding a dependency on another context
 
@@ -519,6 +523,10 @@ least of all on a service it issues tokens for. Everything it knows arrives as c
   only a service client commissions, the listing is the caller's own and never carries a value,
   only the owner or the token itself (`Bearer qits_tok_…`) deletes, and a deleted token is refused
   on the very next introspection.
+- `ReleaseStepTokensTest` is what qits-release's step tokens need (qits-3509): the publish step's
+  `refs/heads/rel/<request>/auto/<kind>` list, and the optional expiry — refused past it everywhere,
+  still listed for its owner, and never outlived by an introspection JWT or an exchange. It moves the
+  clock by backdating `expires_at`.
 - `UserAuthenticationTest` is the user surface end to end, and its cases are the invariants: a
   register token makes exactly one account, the two bootstrap roles are granted as rows, the cookie
   carries exactly the attributes the plan fixed, a session introspects until it is revoked and not

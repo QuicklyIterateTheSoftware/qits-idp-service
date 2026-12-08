@@ -12,12 +12,11 @@ import java.util.UUID;
  * One commissioned token: an opaque bearer a service client asked for on behalf of one dynamic
  * context, verified here on every use rather than by a signature anybody can check offline.
  *
- * <p><b>There is no expiry column, by design.</b> A token lives exactly as long as its row, and the
- * owner that commissioned it — or the token itself — is who ends it by deleting that row. Because
- * every use is an introspection against this table, the deletion is the whole revocation and it is
- * immediate for the next call: there is no {@code exp} to wait out, which is the thing a JWT could
- * not offer and the reason this third credential exists. A deadline column would add a second way
- * for a token to end without adding any safety the delete does not already give.
+ * <p><b>A token lives as long as its row</b>, and the owner that commissioned it — or the token
+ * itself — ends it by deleting that row. Because every use is an introspection against this table,
+ * the deletion is the revocation and it is immediate for the next call. {@link #expiresAt} (V13,
+ * qits-3509) is the one other end: an owner may state it, as a backstop for an owner that dies
+ * before it deletes.
  *
  * <p>{@link #owner}, {@link #contextKind} and {@link #contextId} are the same triple a commissioned
  * client carries ({@link IdpDynamicClient}), with the same meaning: who may list and delete it, and
@@ -78,4 +77,11 @@ public class IdpToken extends PanacheEntityBase {
 
   @Column(name = "created_at", nullable = false)
   public Instant createdAt;
+
+  /**
+   * When the token stops working: introspection refuses it from then on. Null for a token with no
+   * expiry, which is every row a commission without {@code expiresIn} writes.
+   */
+  @Column(name = "expires_at")
+  public Instant expiresAt;
 }

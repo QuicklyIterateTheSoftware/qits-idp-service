@@ -69,6 +69,9 @@ components:
           type: array
           items:
             type: string
+        expiresIn:
+          type: integer
+          format: int64
     CommissionResponse:
       type: object
       properties:
@@ -116,6 +119,8 @@ components:
           items:
             type: string
         createdAt:
+          type: string
+        expiresAt:
           type: string
     CommissionView:
       type: object
@@ -226,6 +231,8 @@ components:
         expiresIn:
           type: integer
           format: int64
+        expiresAt:
+          type: string
     Judged:
       type: object
       properties:
@@ -395,6 +402,8 @@ components:
           items:
             type: string
         createdAt:
+          type: string
+        expiresAt:
           type: string
     UUID:
       type: string
@@ -1271,4 +1280,4 @@ paths:
       - Idp Token Controller
 info:
   title: qits-idp API
-  version: 2026.1122.122747
+  version: 2026.1208.115515

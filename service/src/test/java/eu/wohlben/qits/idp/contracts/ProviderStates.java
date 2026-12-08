@@ -177,6 +177,10 @@ public class ProviderStates {
    */
   public static final String A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_PUSH_ITS_AUTOMATION_BRANCH =
       "a release step's token being commissioned to push its automation branch";
+
+  /** qits-release's checkout step (qits-3509): a token that pushes nothing and expires. */
+  public static final String A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_EXPIRE =
+      "a release step's token being commissioned to expire";
   public static final String A_WORKSPACES_CLIENT_BEING_COMMISSIONED =
       "a workspace's client being commissioned";
   public static final String A_WORKSPACES_CLIENT_WHOSE_STATED_GIT_REFS_ARE_REFUSED =
@@ -420,6 +424,9 @@ public class ProviderStates {
     states.put(
         A_CI_RUNS_TOKEN_BEING_COMMISSIONED_WITHOUT_A_GIT_SCOPE,
         () -> commissioning("runId", uuid()));
+    states.put(
+        A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_EXPIRE,
+        () -> commissioning("contextId", RELEASE_STEP_CONTEXT_ID, "projectId", uuid()));
     states.put(
         A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_PUSH_ITS_AUTOMATION_BRANCH,
         () ->
