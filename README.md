@@ -72,6 +72,14 @@ reasoning is in `service/src/main/resources/application.properties`, the proof i
 `IdpPackagedSurfaceIT`, and the rule is that a new literal route lands with its prefix entry in the
 same commit.
 
+**Cache headers (qits-3498).** Quarkus marks every static file `public, immutable, max-age=86400`.
+`api/StaticCacheControl` keeps that only on files with a content hash in the name
+(`main-4RS6EA47.js`); the page and every other file answer `no-cache`, so a browser asks again and
+gets a 304 when nothing changed. It is the edge's `EdgeCacheControl` rule, applied here so the
+answer is the same when a browser reaches idp on its own port. Headers a route sets, such as the
+OIDC answers, are not touched. Proof: `StaticCacheControlTest`, and `IdpPackagedSurfaceIT` on the
+real client.
+
 A token request authenticates with `client_secret_basic` **or** `client_secret_post`, never both.
 It may still name an `audience`; the parameter is accepted and **ignored** — never refused with
 `invalid_target` — because every token has the same one audience (see below).

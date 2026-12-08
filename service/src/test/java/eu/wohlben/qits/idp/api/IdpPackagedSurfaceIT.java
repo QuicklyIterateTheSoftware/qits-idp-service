@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import eu.wohlben.qits.idp.testdb.EmbeddedPg;
 import io.quarkus.test.junit.QuarkusIntegrationTest;
@@ -148,6 +149,36 @@ public class IdpPackagedSurfaceIT {
         .statusCode(200)
         .contentType(ContentType.HTML)
         .body(containsString(BASE_HREF));
+  }
+
+  /**
+   * qits-3498: on the service's own port the page answers {@code no-cache} and only a file with a
+   * content hash in its name keeps Quarkus' {@code immutable} default — what a browser got through
+   * the edge's rewrite before. The bundle is read off the real index.html, so this also fails if the
+   * client's build stops hashing its file names.
+   */
+  @Test
+  public void thePageRevalidatesAndOnlyHashedFilesAreImmutable() {
+    String page =
+        given()
+            .when()
+            .get("/idp/")
+            .then()
+            .statusCode(200)
+            .header("Cache-Control", equalTo("no-cache"))
+            .extract()
+            .asString();
+    given().when().get("/idp/login").then().statusCode(200).header("Cache-Control", equalTo("no-cache"));
+
+    java.util.regex.Matcher bundle =
+        java.util.regex.Pattern.compile("src=\"(main-[A-Z0-9]{8}\\.js)\"").matcher(page);
+    assertTrue(bundle.find(), "index.html names no content-hashed main bundle");
+    given()
+        .when()
+        .get("/idp/" + bundle.group(1))
+        .then()
+        .statusCode(200)
+        .header("Cache-Control", equalTo("public, immutable, max-age=86400"));
   }
 
   /**
