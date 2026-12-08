@@ -226,6 +226,11 @@ class GoldenMasterRecordingTest {
   static final String CI_RUN_UNSCOPED_COMMISSION_BODY =
       "{\"contextKind\":\"ci-run\",\"contextId\":\"{runId}\"}";
 
+  /** What qits-release's automation publish step asks (qits-3509): one project, one branch. */
+  static final String RELEASE_PUBLISH_COMMISSION_BODY =
+      "{\"contextKind\":\"ci-run\",\"contextId\":\"{contextId}\",\"gitRefs\":[\"{gitRef}\"],"
+          + "\"claims\":{\"project\":\"{projectId}\"}}";
+
   static final String WORKSPACE_COMMISSION_BODY = workspaceBody("\"{gitRef}\"");
 
   static final String WORKSPACE_REFUSED_COMMISSION_BODY = workspaceBody("\"{refusedGitRef}\"");
@@ -648,6 +653,10 @@ class GoldenMasterRecordingTest {
               ProviderStates.A_CI_RUNS_TOKEN_BEING_COMMISSIONED_WITHOUT_A_GIT_SCOPE,
               false,
               CI_RUN_UNSCOPED_COMMISSION_BODY),
+          commissions(
+              ProviderStates.A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_PUSH_ITS_AUTOMATION_BRANCH,
+              false,
+              RELEASE_PUBLISH_COMMISSION_BODY),
           commissions(
               ProviderStates.A_WORKSPACES_CLIENT_BEING_COMMISSIONED,
               true,

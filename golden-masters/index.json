@@ -1084,6 +1084,55 @@
       ]
     },
     {
+      "name": "a release step's token being commissioned to push its automation branch",
+      "slug": "a-release-step-s-token-being-commissioned-to-push-its-automation-branch",
+      "params": {
+        "authorization": "Basic dGVzdC1icm9hZDp0ZXN0LWJyb2FkLXNlY3JldA==",
+        "callerClientId": "test-broad",
+        "contextId": "rel-qits-idp-service-rr-268-step-9-1",
+        "gitRef": "refs/heads/rel/qits-idp-service-rr-268/auto/openapi",
+        "projectId": "00000000-0000-4000-8000-000000000001"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "commissionToken",
+          "method": "POST",
+          "path": "/idp/api/tokens",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "contentType": "application/json",
+          "body": {
+            "contextKind": "ci-run",
+            "contextId": "{contextId}",
+            "gitRefs": [
+              "{gitRef}"
+            ],
+            "claims": {
+              "project": "{projectId}"
+            }
+          },
+          "status": 201,
+          "file": "a-release-step-s-token-being-commissioned-to-push-its-automation-branch/commissionToken.json",
+          "frozen": {
+            "ids": [
+              "$.tokenId",
+              "$.claims.project"
+            ],
+            "instants": [
+              "$.createdAt"
+            ],
+            "strings": [
+              "$.token",
+              "$.subject"
+            ],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
       "name": "a remembered device",
       "slug": "a-remembered-device",
       "params": {

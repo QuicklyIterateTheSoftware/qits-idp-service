@@ -388,6 +388,12 @@ class ConsumerPactVerificationTest {
     return states.params(ProviderStates.A_CI_RUNS_TOKEN_BEING_COMMISSIONED_WITHOUT_A_GIT_SCOPE);
   }
 
+  @State(ProviderStates.A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_PUSH_ITS_AUTOMATION_BRANCH)
+  Map<String, String> aReleaseStepsTokenBeingCommissionedToPushItsAutomationBranch() {
+    return states.params(
+        ProviderStates.A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_PUSH_ITS_AUTOMATION_BRANCH);
+  }
+
   @State(ProviderStates.A_PROJECT_AGENTS_TOKEN_BEING_COMMISSIONED)
   Map<String, String> aProjectAgentsTokenBeingCommissioned() {
     return states.params(ProviderStates.A_PROJECT_AGENTS_TOKEN_BEING_COMMISSIONED);

@@ -170,6 +170,13 @@ public class ProviderStates {
       "a ci run's token being commissioned";
   public static final String A_CI_RUNS_TOKEN_BEING_COMMISSIONED_WITHOUT_A_GIT_SCOPE =
       "a ci run's token being commissioned without a Git scope";
+
+  /**
+   * qits-release's automation publish step (qits-3509): a {@code ci-run} token bound to one project
+   * that may push only its own {@code refs/heads/rel/<request>/auto/<kind>} branch.
+   */
+  public static final String A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_PUSH_ITS_AUTOMATION_BRANCH =
+      "a release step's token being commissioned to push its automation branch";
   public static final String A_WORKSPACES_CLIENT_BEING_COMMISSIONED =
       "a workspace's client being commissioned";
   public static final String A_WORKSPACES_CLIENT_WHOSE_STATED_GIT_REFS_ARE_REFUSED =
@@ -267,6 +274,12 @@ public class ProviderStates {
 
   /** The Git ref a commissioner's stated list names: a branch, as every list entry must be. */
   static final String GIT_REF = "refs/heads/ticket/contract";
+
+  /** The branch qits-release's publish step pushes: {@code rel/<request qid>/auto/<kind>}. */
+  static final String RELEASE_AUTOMATION_REF = "refs/heads/rel/qits-idp-service-rr-268/auto/openapi";
+
+  /** qits-release's context id for a step's token: {@code <work key>-<owner ref>}. */
+  static final String RELEASE_STEP_CONTEXT_ID = "rel-qits-idp-service-rr-268-step-9-1";
 
   /** A workspace's row id, as qits-workspaces-service names its commission's context. */
   static final String WORKSPACE_ID = "7";
@@ -407,6 +420,16 @@ public class ProviderStates {
     states.put(
         A_CI_RUNS_TOKEN_BEING_COMMISSIONED_WITHOUT_A_GIT_SCOPE,
         () -> commissioning("runId", uuid()));
+    states.put(
+        A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_PUSH_ITS_AUTOMATION_BRANCH,
+        () ->
+            commissioning(
+                "contextId",
+                RELEASE_STEP_CONTEXT_ID,
+                "projectId",
+                uuid(),
+                "gitRef",
+                RELEASE_AUTOMATION_REF));
     for (String state :
         List.of(
             A_WORKSPACES_CLIENT_BEING_COMMISSIONED,
