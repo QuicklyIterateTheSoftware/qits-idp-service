@@ -114,7 +114,7 @@
         <qits.platform-access-monorepo-pacts-qits-idp-service.version>2026.1207.234642</qits.platform-access-monorepo-pacts-qits-idp-service.version>
         <qits.projects-service-pacts-qits-idp-service.version>2026.1208.4254</qits.projects-service-pacts-qits-idp-service.version>
         <qits.system-runner-daemon-pacts-qits-idp-service.version>2026.1208.10736</qits.system-runner-daemon-pacts-qits-idp-service.version>
-        <qits.system-service-pacts-qits-idp-service.version>2026.1103.220115</qits.system-service-pacts-qits-idp-service.version>
+        <qits.system-service-pacts-qits-idp-service.version>2026.1208.73402</qits.system-service-pacts-qits-idp-service.version>
         <qits.workspaces-service-pacts-qits-idp-service.version>2026.1207.235723</qits.workspaces-service-pacts-qits-idp-service.version>
         <qits.docs-service-pacts-qits-idp-service.version>2026.1103.164356</qits.docs-service-pacts-qits-idp-service.version>
         <qits.network-access-service-pacts-qits-idp-service.version>2026.1207.214611</qits.network-access-service-pacts-qits-idp-service.version>
