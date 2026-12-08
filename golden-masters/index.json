@@ -1181,6 +1181,57 @@
       ]
     },
     {
+      "name": "a release step's token being commissioned to read one repository",
+      "slug": "a-release-step-s-token-being-commissioned-to-read-one-repository",
+      "params": {
+        "authorization": "Basic dGVzdC1icm9hZDp0ZXN0LWJyb2FkLXNlY3JldA==",
+        "callerClientId": "test-broad",
+        "contextId": "rel-qits-idp-service-rr-268-step-9-1",
+        "projectId": "00000000-0000-4000-8000-000000000001",
+        "repositoryId": "00000000-0000-4000-8000-000000000002"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "commissionToken",
+          "method": "POST",
+          "path": "/idp/api/tokens",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "contentType": "application/json",
+          "body": {
+            "contextKind": "ci-run",
+            "contextId": "{contextId}",
+            "gitRefs": [],
+            "claims": {
+              "project": "{projectId}",
+              "repository": "{repositoryId}"
+            },
+            "expiresIn": 3600
+          },
+          "status": 201,
+          "file": "a-release-step-s-token-being-commissioned-to-read-one-repository/commissionToken.json",
+          "frozen": {
+            "ids": [
+              "$.tokenId",
+              "$.claims.project",
+              "$.claims.repository"
+            ],
+            "instants": [
+              "$.createdAt",
+              "$.expiresAt"
+            ],
+            "strings": [
+              "$.token",
+              "$.subject"
+            ],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
       "name": "a remembered device",
       "slug": "a-remembered-device",
       "params": {

@@ -234,6 +234,12 @@ class GoldenMasterRecordingTest {
       "{\"contextKind\":\"ci-run\",\"contextId\":\"{contextId}\",\"gitRefs\":[],"
           + "\"claims\":{\"project\":\"{projectId}\"},\"expiresIn\":3600}";
 
+  /** The checkout step's ask bound to one repository too (qits-3509), with the same hour. */
+  static final String RELEASE_ONE_REPOSITORY_COMMISSION_BODY =
+      "{\"contextKind\":\"ci-run\",\"contextId\":\"{contextId}\",\"gitRefs\":[],"
+          + "\"claims\":{\"project\":\"{projectId}\",\"repository\":\"{repositoryId}\"},"
+          + "\"expiresIn\":3600}";
+
   /** What qits-release's automation publish step asks (qits-3509): one project, one branch. */
   static final String RELEASE_PUBLISH_COMMISSION_BODY =
       "{\"contextKind\":\"ci-run\",\"contextId\":\"{contextId}\",\"gitRefs\":[\"{gitRef}\"],"
@@ -661,6 +667,10 @@ class GoldenMasterRecordingTest {
               ProviderStates.A_CI_RUNS_TOKEN_BEING_COMMISSIONED_WITHOUT_A_GIT_SCOPE,
               false,
               CI_RUN_UNSCOPED_COMMISSION_BODY),
+          commissions(
+              ProviderStates.A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_READ_ONE_REPOSITORY,
+              false,
+              RELEASE_ONE_REPOSITORY_COMMISSION_BODY),
           commissions(
               ProviderStates.A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_EXPIRE,
               false,

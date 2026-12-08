@@ -97,7 +97,7 @@ The token is RS256, carries a `kid`, and says:
 | `aud` | always `["qits-platform"]` — see below |
 | `iat`, `exp`, `jti` | issued now, valid for `qits.idp.token-ttl-seconds` (3600 by default) |
 | `groups` | the client's roles (fixed in code), **plus `clients/<client id>`** — see below |
-| `project`, `workspace`, `branch`, `agent`, `entity` | `project=*` for a service client; a commission's own stated claims |
+| `project`, `workspace`, `branch`, `agent`, `entity`, `repository` | `project=*` for a service client; a commission's own stated claims |
 | `context_kind` | commissioned clients only: the commission's `contextKind` |
 | `context_id` | commissioned clients only: the commission's `contextId`, from the stored row. Not grantable: a `claims` map naming it is refused (qits-3259) |
 | `git_refs` | commissioned clients only, and only when the commission stated a list — see [Git refs](#git-refs) |
@@ -154,7 +154,7 @@ here, RFC 8693, authenticating like a `client_credentials` caller:
   subject that already carries `act`: exchanges do not chain.
 - **The answer** is `access_token`, `issued_token_type=urn:ietf:params:oauth:token-type:access_token`,
   `token_type=Bearer` and `expires_in`, never a refresh token. The token (`TokenService.exchanged`)
-  copies `sub`, `groups`, `project`, `workspace`, `branch`, `agent`, `entity`, `context_kind`,
+  copies `sub`, `groups`, `project`, `workspace`, `branch`, `agent`, `entity`, `repository`, `context_kind`,
   `context_id`, `credential_type` and `git_refs` from the subject — only those present, nothing added or dropped,
   so the exchange never widens access — and adds `act: {"sub": "<actor client id>"}`. `aud`, `iss`
   and `iat` are as for every token; `exp` is the smaller of the subject's `exp` and now +
@@ -382,9 +382,12 @@ The rules around them:
   (a resource service reads an absent claim as "unscoped" and answers it from roles), while `*` is
   the one value that is never a narrowing — it stays a service client's own fixed claim, which no
   request can state. Only `project`,
-  `workspace`, `branch`, `agent` and `entity` may be stated; any other name is a 400. `agent` is the
-  coding agent's UUID, stated only on an agent's own credential; `entity` is the work item a
-  refinement session's token is bound to (qits-1482). See `control/CommissionedClaims`.
+  `workspace`, `branch`, `agent`, `entity` and `repository` may be stated; any other name is a 400.
+  `agent` is the coding agent's UUID, stated only on an agent's own credential; `entity` is the work
+  item a refinement session's token is bound to (qits-1482); `repository` is the githost's
+  `repositoryId` of the one repository a token may reach (qits-3509: qits-release's step tokens;
+  the githost enforces it on Git reads and pushes, absent meaning "not scoped to a repository").
+  See `control/CommissionedClaims`.
 - **Its self-role is its own, never its owner's.** `clients/dyn-…` is stamped from the id in `sub`,
   so a credential commissioned by a service cannot walk through a door held open for that service.
 - **Only a service client may commission** — one with an `idp_service_client` row, never a commissioned one. A

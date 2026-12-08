@@ -38,8 +38,17 @@ public final class ClaimNames {
    */
   public static final String ENTITY = "entity";
 
+  /**
+   * The one repository a token may read and push to: the githost's {@code repositoryId} (qits-3509).
+   * qits-release states it on a step's token, beside {@link #PROJECT}, so a checkout step's
+   * credential reaches one repository rather than every one its role opens. Only a commission
+   * states it, and the githost is what reads it: absent means "not scoped to a repository".
+   */
+  public static final String REPOSITORY = "repository";
+
   /** Every claim a commission may state, in the order a token carries them. */
-  public static final List<String> GRANTABLE = List.of(PROJECT, WORKSPACE, BRANCH, AGENT, ENTITY);
+  public static final List<String> GRANTABLE =
+      List.of(PROJECT, WORKSPACE, BRANCH, AGENT, ENTITY, REPOSITORY);
 
   /**
    * The Git refs a token may push, a JSON array — see {@link GitRefs}. NOT grantable: the idp sets

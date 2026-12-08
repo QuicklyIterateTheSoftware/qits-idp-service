@@ -75,6 +75,7 @@ public class TokenService {
           ClaimNames.BRANCH,
           ClaimNames.AGENT,
           ClaimNames.ENTITY,
+          ClaimNames.REPOSITORY,
           ClaimNames.CONTEXT_KIND,
           ClaimNames.CONTEXT_ID,
           "credential_type",

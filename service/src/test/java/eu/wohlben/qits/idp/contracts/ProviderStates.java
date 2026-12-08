@@ -178,6 +178,13 @@ public class ProviderStates {
   public static final String A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_PUSH_ITS_AUTOMATION_BRANCH =
       "a release step's token being commissioned to push its automation branch";
 
+  /**
+   * qits-release's checkout step as it will ask once the githost checks it (qits-3509): one
+   * project, one repository, no branch, and an expiry.
+   */
+  public static final String A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_READ_ONE_REPOSITORY =
+      "a release step's token being commissioned to read one repository";
+
   /** qits-release's checkout step (qits-3509): a token that pushes nothing and expires. */
   public static final String A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_EXPIRE =
       "a release step's token being commissioned to expire";
@@ -424,6 +431,11 @@ public class ProviderStates {
     states.put(
         A_CI_RUNS_TOKEN_BEING_COMMISSIONED_WITHOUT_A_GIT_SCOPE,
         () -> commissioning("runId", uuid()));
+    states.put(
+        A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_READ_ONE_REPOSITORY,
+        () ->
+            commissioning(
+                "contextId", RELEASE_STEP_CONTEXT_ID, "projectId", uuid(), "repositoryId", uuid()));
     states.put(
         A_RELEASE_STEPS_TOKEN_BEING_COMMISSIONED_TO_EXPIRE,
         () -> commissioning("contextId", RELEASE_STEP_CONTEXT_ID, "projectId", uuid()));

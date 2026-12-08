@@ -232,6 +232,66 @@ public class ReleaseStepTokensTest {
     assertTrue(tokens.delete(second.token().id(), OWNER));
   }
 
+  // --- item 3: one repository -------------------------------------------------------------
+
+  private static final String REPOSITORY_ID = "0193a1c2-7b4e-7f00-8a1b-2c3d4e5f6a7b";
+
+  @Test
+  public void aRepositoryClaimReachesTheRowTheListingAndTheJwt() throws Exception {
+    ExtractableResponse<?> issued =
+        commissionRaw(OWNER, OWNER_SECRET, repositoryBody("rel-repo", "\"" + REPOSITORY_ID + "\""))
+            .statusCode(201)
+            .body("claims.project", equalTo("p-1"))
+            .body("claims.repository", equalTo(REPOSITORY_ID))
+            .extract();
+    listed(issued.path("tokenId")).body("claims.repository", equalTo(REPOSITORY_ID));
+
+    JwtClaims claims = introspectedJwt(issued.path("token"));
+    assertEquals(REPOSITORY_ID, claims.getClaimValueAsString("repository"));
+    assertEquals("p-1", claims.getClaimValueAsString("project"));
+    assertEquals(List.of(), claims.getStringListClaimValue("git_refs"), "and it pushes nothing");
+    delete(issued.path("tokenId"));
+  }
+
+  @Test
+  public void aRepositoryOfStarOrBlankOrOutsideTheCharsetIsA400WithNothingWritten() {
+    for (String refused : List.of("\"*\"", "\" \"", "\"a b\"", "\"a=b\"")) {
+      commissionRaw(OWNER, OWNER_SECRET, repositoryBody("rel-repo-refused", refused))
+          .statusCode(400)
+          .body("error", equalTo("invalid_request"));
+    }
+    assertTrue(
+        tokens.listOwned(OWNER).stream().noneMatch(t -> t.contextId().equals("rel-repo-refused")),
+        "a refusal writes no row");
+  }
+
+  @Test
+  public void anExchangeCopiesTheRepositoryClaim() throws Exception {
+    StoredToken stored =
+        tokens
+            .commission(
+                OWNER,
+                "ci-run",
+                "rel-repo-exchange",
+                Map.of("project", "p-1", "repository", REPOSITORY_ID),
+                List.of())
+            .token();
+    Map<String, Object> subject = tokenService.commissionedSubject(stored).orElseThrow();
+    String jwt = tokenService.exchanged(subject, "dev-qits-egress").accessToken();
+    assertEquals(
+        REPOSITORY_ID,
+        PublishedJwks.verify(jwt, "qits-platform").getClaimValueAsString("repository"));
+    assertTrue(tokens.delete(stored.id(), OWNER));
+  }
+
+  @Test
+  public void aTokenThatStatesNoRepositoryCarriesNoRepositoryClaim() throws Exception {
+    ExtractableResponse<?> issued =
+        commissionRaw(OWNER, OWNER_SECRET, publishBody("rel-no-repo", "[]")).statusCode(201).extract();
+    assertFalse(introspectedJwt(issued.path("token")).hasClaim("repository"));
+    delete(issued.path("tokenId"));
+  }
+
   // --- helpers ------------------------------------------------------------------------------
 
   /** What qits-release sends for a step's token: kind ci-run, one project, the given refs. */
@@ -250,6 +310,15 @@ public class ReleaseStepTokensTest {
         + "\",\"claims\":{\"project\":\"p-1\"},\"gitRefs\":[],\"expiresIn\":"
         + expiresIn
         + "}";
+  }
+
+  /** A step's token bound to one repository; {@code repository} is a JSON value. */
+  static String repositoryBody(String contextId, String repository) {
+    return "{\"contextKind\":\"ci-run\",\"contextId\":\""
+        + contextId
+        + "\",\"claims\":{\"project\":\"p-1\",\"repository\":"
+        + repository
+        + "},\"gitRefs\":[],\"expiresIn\":600}";
   }
 
   private void backdate(String tokenId, Instant expiresAt) {

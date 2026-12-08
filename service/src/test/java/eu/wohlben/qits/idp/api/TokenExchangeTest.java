@@ -318,7 +318,7 @@ public class TokenExchangeTest {
   public void theExchangeCopiesOnlyTheListedClaims() {
     assertEquals(
         List.of("sub", "groups", "project", "workspace", "branch", "agent", "entity",
-            "context_kind", "context_id", "credential_type", "git_refs"),
+            "repository", "context_kind", "context_id", "credential_type", "git_refs"),
         TokenService.EXCHANGED_CLAIMS);
     assertFalse(ClaimNames.GRANTABLE.contains(ClaimNames.ACT), "act is never grantable");
   }

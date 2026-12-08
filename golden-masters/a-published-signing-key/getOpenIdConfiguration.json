@@ -39,6 +39,7 @@
     "workspace",
     "branch",
     "agent",
-    "entity"
+    "entity",
+    "repository"
   ]
 }
