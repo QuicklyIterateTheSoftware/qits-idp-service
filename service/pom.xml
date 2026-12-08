@@ -278,11 +278,6 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>qits-workspaces-service-pacts-qits-idp-service</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
             <artifactId>qits-docs-service-pacts-qits-idp-service</artifactId>
             <scope>test</scope>
         </dependency>
