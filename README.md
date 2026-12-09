@@ -685,6 +685,28 @@ signed the victim in as the attacker. Now:
 - Locally (`localhost`, plain http) the cookie keeps its old name and path: a `__Host-` cookie must
   be `Secure`, and a host-only cookie on localhost has no sibling to plant it.
 
+What stays open: a sibling host can keep remembered sign-in failing. It plants, for the domain, a
+cookie that hides `__Host-qits-device=` in its value (`x=a,__Host-qits-device=b`); the strict reader
+then counts two, `resume` answers 401 without a clearing line, and the person signs in by hand. That
+lasts as long as the planted cookie lives. The sibling cannot plant, substitute or delete the device
+cookie itself.
+
+**Every cookie the idp reads or sets**
+
+| Cookie | Set by | Read by | A planted second value |
+| --- | --- | --- | --- |
+| `qits-session` (`Domain=<domain>`, `Path=/`) | login, resume (`SessionCookie`) | `SessionCookie.read` through `BrowserSession`, strict | no session |
+| `__Host-qits-device` (locally `qits-device` on `/idp/api/auth`) | a remembering login, resume (`DeviceCookie`) | `DeviceCookie.read` in `resume` and `logout`, strict | no device, nothing cleared |
+| `qits-device` on a public installation | nobody (before qits-3523) | never read; cleared on sight (`CookieAndRouteGuards`) | cleared |
+| `_quarkus_webauthn_challenge` (host-only, `Path=/`, encrypted with a per-process key) | the WebAuthn extension, in `register-options`, `login-options` | the extension, through Vert.x `getCookie` (first value wins); every ceremony first counts it strictly (`IdpAuthController.oneChallenge`) | 400 `invalid_request` on `register-options`, `register` with an attestation, `login-options` and a passkey `login`; a password login does not read it |
+| `quarkus-credential` | never written (nothing calls `rememberUser()`) | not used | none |
+
+The challenge cookie keeps its name: `quarkus.webauthn.challenge-cookie-name` could make it
+`__Host-…`, but the extension sets `Secure` only when the request itself arrived over TLS
+(`isSSL()`), not from `X-Forwarded-Proto`, and a browser drops a `__Host-` cookie without `Secure`.
+So a planted duplicate fails closed and visibly instead: while it lives, passkey sign-in answers 400
+and the person can still use a password.
+
 **The session cookie is read once, strictly** (`SessionCookie.read`, through `BrowserSession`).
 idp parses the raw `Cookie` lines itself and never uses `@CookieParam` for it, which also splits on
 `,` and keeps the last value. When `qits-session` appears more than once, in any spelling a lenient

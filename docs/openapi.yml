@@ -1183,4 +1183,4 @@ paths:
       - Idp Token Controller
 info:
   title: qits-idp API
-  version: 2026.1209.142845
+  version: 2026.1209.162656

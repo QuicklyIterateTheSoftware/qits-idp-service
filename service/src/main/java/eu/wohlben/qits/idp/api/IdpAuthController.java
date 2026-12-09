@@ -29,6 +29,7 @@ import jakarta.ws.rs.core.Response;
 import java.util.Map;
 import java.util.List;
 import java.util.Optional;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.RestResponse;
@@ -134,6 +135,24 @@ public class IdpAuthController {
 
   @Inject WebAuthnSecurity webAuthn;
 
+  /**
+   * The WebAuthn extension's challenge cookie (twelfth review). The extension reads it with Vert.x
+   * {@code getCookie}, which takes the first value; a sibling host could plant one with a longer
+   * {@code Path}, which browsers send first, and the ceremony would restore the planter's challenge.
+   * So every ceremony first counts the name strictly: more than one is 400, visibly.
+   */
+  @ConfigProperty(
+      name = "quarkus.webauthn.challenge-cookie-name",
+      defaultValue = "_quarkus_webauthn_challenge")
+  String challengeCookie;
+
+  private void oneChallenge(RoutingContext ctx) {
+    if (StrictCookie.count(ctx.request().headers().getAll(HttpHeaders.COOKIE), challengeCookie) > 1) {
+      throw AuthException.invalidRequest(
+          "more than one passkey challenge cookie arrived; reload the page and try again");
+    }
+  }
+
   @Inject Users users;
 
   @Inject RegisterTokens tokens;
@@ -183,6 +202,7 @@ public class IdpAuthController {
   public String registerOptions(
       @Context RoutingContext ctx,
       RegisterRequest request) {
+    oneChallenge(ctx);
     String sessionToken = browserSession.token();
     Registrant who = registrant(request, sessionToken);
     // displayName is the username: this idp stores no display name, and a browser prompt showing
@@ -221,6 +241,7 @@ public class IdpAuthController {
 
     Users.NewAuthenticator authenticator = null;
     if (request.attestation() != null && !request.attestation().isEmpty()) {
+      oneChallenge(ctx);
       WebAuthnCredentialRecord verified =
           verify(
               webAuthn.register(who.username(), new JsonObject(request.attestation()), ctx),
@@ -269,6 +290,7 @@ public class IdpAuthController {
   @Consumes(MediaType.APPLICATION_JSON)
   @Operation(operationId = "getLoginOptions")
   public String loginOptions(@Context RoutingContext ctx, LoginRequest request) {
+    oneChallenge(ctx);
     String username = request == null || request.username() == null ? "" : request.username().trim();
     return webAuthn.toJsonString(
         webAuthn.getLoginChallenge(username, ctx).await().indefinitely());
@@ -473,6 +495,7 @@ public class IdpAuthController {
   // --- the two login paths --------------------------------------------------------------------
 
   private Users.Account byAssertion(RoutingContext ctx, LoginRequest request) {
+    oneChallenge(ctx);
     WebAuthnCredentialRecord verified =
         verify(
             webAuthn.login(new JsonObject(request.assertion()), ctx),
