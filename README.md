@@ -640,18 +640,29 @@ canonical origin.
 **The same rule guards every browser write and CORS** (`api/BrowserOriginGate`, qits-3523). The
 library's gate is off here, so idp checks this itself, in one route before every endpoint:
 
-- A POST, PUT, PATCH or DELETE under `/idp/api/` is refused with 403 unless its `Origin` (or, with
-  no `Origin`, the origin of its `Referer`) is a private application host. With neither header it
-  is refused when it carries the session or device cookie, and passes when it does not: the CLI's
-  `qits users register` sends no cookie and no `Origin`. A request with `Authorization` and no
-  browser cookie (a bearer or Basic caller: the CLI, services, the bootstrap's register-token mint)
-  is not checked. This covers every cookie-authenticated write: `auth/register-options`,
-  `auth/register`, `auth/resume`, `auth/logout`, `auth/password`, `register-tokens`,
-  `passkeys/{id}`, `remembered-devices/{id}`, `users/{username}`, `devices/{familyId}` and
-  `workstations/{familyId}`, and the login endpoints `auth/login-options` and `auth/login` (login
-  CSRF). Only idp's own page calls them; `ng serve` and every other page sign in through
-  `/idp/authorize`, a navigation, and spend the code at `/idp/token`, which is not under
-  `/idp/api/`.
+- It decides by credential, never by path, because a path test can disagree with the router (`;`
+  parameters, `//`, case, a trailing slash). Every request with a method other than GET, HEAD or
+  OPTIONS, on any path:
+  - **with the session or device cookie** (any spelling) passes only when its `Origin` (or, with
+    no `Origin`, the origin of its `Referer`) is a private application host; with neither header
+    it is refused;
+  - **without such a cookie, with `Authorization`** (a bearer or Basic caller: the CLI, services,
+    the bootstrap's register-token mint) passes;
+  - **without either** passes when it has no page header at all (the CLI's `qits users register`,
+    `/idp/token` from the CLI), because a browser sends `Origin` on every such request; otherwise
+    the page must be a private application host or a loopback page (`ng serve` spends its code at
+    `/idp/token`). That stops login CSRF on `auth/login`, `auth/login-options`,
+    `auth/register-options`, `auth/register` and `auth/resume` from any other page.
+  - `Origin: null`, a `Referer` that cannot be read, or any other page is refused: fail closed.
+
+  What each kind of endpoint gets: the cookie writes (`auth/logout`, `auth/password`,
+  `auth/register` when signed in, `register-tokens` from the account page, `passkeys/{id}`,
+  `remembered-devices/{id}`, `users/{username}`, `devices/{familyId}`, `workstations/{familyId}`)
+  need a private application host; the bearer and Basic APIs (`clients`, `tokens`,
+  `service-clients`, `gc`, `sessions/introspect`, `tokens/introspect`) are untouched without a
+  browser cookie; `/idp/token` follows the third rule; `/idp/authorize`, health, metrics,
+  discovery and the key set are GET and not checked. Quarkus' own WebAuthn endpoints are off; the
+  passkey ceremonies are the `auth/*` endpoints above.
 - An `Origin` that is neither a private application host nor a loopback page
   (`http://localhost[:port]`, `http://127.0.0.1[:port]`) is removed before CORS runs, so the
   public host, the apex and `node.<domain>` get no CORS headers.

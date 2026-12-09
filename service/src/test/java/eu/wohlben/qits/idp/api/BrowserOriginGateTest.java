@@ -148,6 +148,71 @@ public class BrowserOriginGateTest {
   }
 
   @Test
+  public void noSpellingOfThePathSlipsPastTheGate() {
+    String session = registerWithPassword();
+    for (String path :
+        List.of(
+            "/idp/api/auth/password",
+            "/idp/api/auth/password;x=1",
+            "/idp/api/auth;x=1/password",
+            "/idp//api/auth/password",
+            "//idp/api/auth/password",
+            "/IDP/api/auth/password",
+            "/idp/API/auth/password",
+            "/idp/api/auth/password/",
+            "/idp/./api/auth/password",
+            "/idp/api/auth/%70assword",
+            "/elsewhere")) {
+      for (String method : List.of("POST", "PUT", "PATCH", "DELETE", "PROPFIND")) {
+        Response r =
+            given()
+                .urlEncodingEnabled(false)
+                .header("Origin", "https://public.qits.wohlben.eu")
+                .cookie(SessionCookie.NAME, session)
+                .contentType(ContentType.JSON)
+                .body("{\"password\":\"x\"}")
+                .request(method, path);
+        assertEquals(403, r.statusCode(), method + " " + path);
+      }
+    }
+  }
+
+  @Test
+  public void theTokenEndpointTakesTheRuleByCredential() {
+    // A code or client credentials in the body, no cookie: from a foreign page refused, from a
+    // script (no Origin) and from a loopback page (ng serve) it reaches the token endpoint.
+    given()
+        .header("Origin", "https://public.qits.wohlben.eu")
+        .formParam("grant_type", "authorization_code")
+        .post("/idp/token")
+        .then()
+        .statusCode(403);
+    for (RequestSpecification spec :
+        List.of(given(), given().header("Origin", "http://localhost:4200"), given().header("Origin", DOOR))) {
+      int status = spec.formParam("grant_type", "authorization_code").post("/idp/token").statusCode();
+      assertTrue(status == 400 || status == 401, "token endpoint answered " + status);
+    }
+    // A loopback page with the session cookie is refused: loopback pages hold no session.
+    String session = registerWithPassword();
+    password(given().header("Origin", "http://localhost:4200"), session).then().statusCode(403);
+    // An Origin that cannot be read is no page: refused.
+    given().header("Origin", "null").formParam("grant_type", "x").post("/idp/token").then().statusCode(403);
+    given().header("Referer", "::not a uri").formParam("grant_type", "x").post("/idp/token")
+        .then()
+        .statusCode(403);
+  }
+
+  @Test
+  public void readsAreNotChecked() {
+    given().header("Origin", "https://public.qits.wohlben.eu").get("/idp/q/health/ready")
+        .then()
+        .statusCode(200);
+    given().header("Origin", "https://public.qits.wohlben.eu").get("/idp/.well-known/openid-configuration")
+        .then()
+        .statusCode(200);
+  }
+
+  @Test
   public void twoSessionCookiesAreNoSession() {
     String session = registerWithPassword();
     String other = registerWithPassword();

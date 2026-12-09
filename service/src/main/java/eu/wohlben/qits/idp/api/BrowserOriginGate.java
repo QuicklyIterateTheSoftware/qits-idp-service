@@ -14,21 +14,32 @@ import org.jboss.logging.Logger;
 
 /**
  * The idp's own origin check (qits-3523, tenth review). The library's ingress gate is off here by
- * design, so nothing else checks where a cookie-carrying write comes from.
+ * design, so nothing else checks where a write comes from.
  *
- * <ol>
- *   <li><b>Unsafe writes from a browser come from a private application host.</b> A POST, PUT,
- *       PATCH or DELETE under {@code /idp/api/} is refused with 403 unless the page that sent it,
- *       {@code Origin} or else the origin of {@code Referer}, is one {@link BrowserSso#allows}.
- *       With neither header it is refused when the request carries the session or device cookie
- *       (in any spelling) and passes otherwise: a script or the CLI sends no cookie. A request
- *       with {@code Authorization} and no browser cookie is a bearer or basic caller and passes
- *       untouched. This covers the login endpoints too (login CSRF): only the idp's own page calls
- *       them.
- *   <li><b>CORS answers only private application hosts and loopback pages.</b> Any other {@code
- *       Origin} is removed from the request before the library's CORS sees it, so the public host,
- *       the apex and {@code node.<domain>} get no CORS headers.
- * </ol>
+ * <p>It decides by credential, never by path: a path test can disagree with the router ({@code ;}
+ * parameters, {@code //}, case, a trailing slash). Every POST, PUT, PATCH or DELETE the
+ * application receives, on any path:
+ *
+ * <ul>
+ *   <li><b>With the session or device cookie</b> (in any spelling): passes only when the page that
+ *       sent it, {@code Origin} or else the origin of {@code Referer}, is a private application
+ *       host ({@link BrowserSso#allows}). With neither header it is refused.
+ *   <li><b>Without such a cookie, with {@code Authorization}</b> (a bearer or Basic caller: the
+ *       CLI, services, the bootstrap): passes.
+ *   <li><b>Without either</b> (the login endpoints, {@code /idp/token} with a code and verifier or
+ *       client credentials in the body, the CLI's {@code qits users register}): passes when there
+ *       is no page header at all, because a browser sends {@code Origin} on every such request;
+ *       otherwise the page must be a private application host or a loopback page ({@code ng
+ *       serve} spends its code at {@code /idp/token}). This stops login CSRF from any other page.
+ * </ul>
+ *
+ * <p>A page header that cannot be read ({@code Origin: null}, a broken {@code Referer}) is no
+ * allowed page, so it is refused: fail closed. GET, HEAD and OPTIONS pass (health, metrics,
+ * {@code /idp/authorize}, the CORS preflight).
+ *
+ * <p>CORS answers only private application hosts and loopback pages: any other {@code Origin} is
+ * removed from the request before the library's CORS sees it, so the public host, the apex and
+ * {@code node.<domain>} get no CORS headers.
  */
 @ApplicationScoped
 public class BrowserOriginGate {
@@ -38,12 +49,8 @@ public class BrowserOriginGate {
   /** Before the library's ingress route (-1500), which answers CORS. */
   static final int ORDER = -1600;
 
-  private static final String IDP = "/idp/";
-
-  private static final String API = "/idp/api/";
-
-  private static final Set<HttpMethod> UNSAFE =
-      Set.of(HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH, HttpMethod.DELETE);
+  private static final Set<HttpMethod> SAFE =
+      Set.of(HttpMethod.GET, HttpMethod.HEAD, HttpMethod.OPTIONS);
 
   @Inject BrowserSso browserSso;
 
@@ -52,17 +59,12 @@ public class BrowserOriginGate {
   }
 
   void handle(RoutingContext ctx) {
-    String path = ctx.normalizedPath();
-    if (path == null || !path.startsWith(IDP)) {
-      ctx.next();
-      return;
-    }
     var request = ctx.request();
     String origin = request.getHeader("Origin");
-    if (UNSAFE.contains(request.method()) && path.startsWith(API) && !mayWrite(ctx)) {
+    if (!SAFE.contains(request.method()) && !mayWrite(ctx)) {
       LOG.infof(
-          "refused a browser write from another page: %s %s, Origin %s",
-          request.method(), path, origin == null ? "none" : "given");
+          "refused a write from another page: %s %s, Origin %s",
+          request.method(), request.path(), origin == null ? "none" : "given");
       ctx.response()
           .setStatusCode(403)
           .putHeader("Content-Type", "application/json")
@@ -83,7 +85,7 @@ public class BrowserOriginGate {
     List<String> cookies = headers.getAll("Cookie");
     boolean browserCookie = SessionCookie.present(cookies) || deviceCookie(cookies);
     String authorization = headers.get("Authorization");
-    if (authorization != null && !authorization.isBlank() && !browserCookie) {
+    if (!browserCookie && authorization != null && !authorization.isBlank()) {
       return true;
     }
     String page = headers.get("Origin");
@@ -93,7 +95,7 @@ public class BrowserOriginGate {
     if (page == null) {
       return !browserCookie;
     }
-    return allowedPage(page);
+    return allowedPage(page) || (!browserCookie && loopback(page));
   }
 
   /** Whether {@code origin} is exactly {@code scheme://authority} of a private application host. */
@@ -120,7 +122,7 @@ public class BrowserOriginGate {
     try {
       URI uri = new URI(referer.strip());
       if (uri.getScheme() == null || uri.getRawAuthority() == null) {
-        return null;
+        return "invalid:";
       }
       return uri.getScheme() + "://" + uri.getRawAuthority();
     } catch (Exception bad) {
@@ -139,6 +141,6 @@ public class BrowserOriginGate {
 
   /** {@code http://localhost[:port]} or {@code http://127.0.0.1[:port]}: a dev SPA, bearer only. */
   static boolean loopback(String origin) {
-    return origin.matches("http://(localhost|127\\.0\\.0\\.1)(:[0-9]{1,5})?");
+    return origin != null && origin.matches("http://(localhost|127\\.0\\.0\\.1)(:[0-9]{1,5})?");
   }
 }
