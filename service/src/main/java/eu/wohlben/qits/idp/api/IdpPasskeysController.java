@@ -5,7 +5,6 @@ import eu.wohlben.qits.idp.control.Users;
 import eu.wohlben.qits.idp.error.AuthException;
 import eu.wohlben.qits.idp.error.OAuthException;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.CookieParam;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
@@ -44,6 +43,8 @@ import org.jboss.resteasy.reactive.RestResponse;
 @Produces(MediaType.APPLICATION_JSON)
 public class IdpPasskeysController {
 
+  @Inject BrowserSession browserSession;
+
   private static final Logger LOG = Logger.getLogger(IdpPasskeysController.class);
 
   /**
@@ -62,8 +63,8 @@ public class IdpPasskeysController {
   @GET
   @Operation(operationId = "listPasskeys")
   public RestResponse<List<Passkey>> list(
-      @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization,
-      @CookieParam(SessionCookie.NAME) String sessionToken) {
+      @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization) {
+    String sessionToken = browserSession.token();
     UUID userId = caller(authorization, sessionToken);
     List<Passkey> answer =
         users.passkeysOf(userId).stream()
@@ -84,8 +85,8 @@ public class IdpPasskeysController {
   @Operation(operationId = "deletePasskey")
   public RestResponse<Void> delete(
       @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization,
-      @CookieParam(SessionCookie.NAME) String sessionToken,
       @PathParam("credentialId") String credentialId) {
+    String sessionToken = browserSession.token();
     UUID userId = caller(authorization, sessionToken);
     switch (users.removePasskey(userId, credentialId)) {
       case NOT_FOUND -> throw OAuthException.notFound("passkey not found");

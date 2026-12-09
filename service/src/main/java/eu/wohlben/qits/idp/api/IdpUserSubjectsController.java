@@ -2,7 +2,6 @@ package eu.wohlben.qits.idp.api;
 
 import eu.wohlben.qits.idp.control.Users;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.CookieParam;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.Path;
@@ -34,6 +33,8 @@ import org.jboss.resteasy.reactive.RestResponse;
 @Produces(MediaType.APPLICATION_JSON)
 public class IdpUserSubjectsController {
 
+  @Inject BrowserSession browserSession;
+
   /** One account as a picker shows it. Never a role, an instant or a credential. */
   public record SubjectView(String subject, String username) {}
 
@@ -45,8 +46,8 @@ public class IdpUserSubjectsController {
   @GET
   @Operation(operationId = "listUserSubjects")
   public RestResponse<List<SubjectView>> list(
-      @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization,
-      @CookieParam(SessionCookie.NAME) String sessionToken) {
+      @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization) {
+    String sessionToken = browserSession.token();
     caller.requireConfiguring(
         authorization, sessionToken, "a commissioned client may not list user subjects");
     List<SubjectView> answer =

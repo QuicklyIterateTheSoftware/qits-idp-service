@@ -494,10 +494,6 @@ paths:
         in: cookie
         schema:
           type: string
-      - name: qits-session
-        in: cookie
-        schema:
-          type: string
       responses:
         "200":
           description: OK
@@ -510,11 +506,6 @@ paths:
   /idp/api/auth/password:
     post:
       operationId: setPassword
-      parameters:
-      - name: qits-session
-        in: cookie
-        schema:
-          type: string
       requestBody:
         content:
           application/json:
@@ -535,11 +526,6 @@ paths:
   /idp/api/auth/register:
     post:
       operationId: register
-      parameters:
-      - name: qits-session
-        in: cookie
-        schema:
-          type: string
       requestBody:
         content:
           application/json:
@@ -561,11 +547,6 @@ paths:
   /idp/api/auth/register-options:
     post:
       operationId: getRegisterOptions
-      parameters:
-      - name: qits-session
-        in: cookie
-        schema:
-          type: string
       requestBody:
         content:
           application/json:
@@ -706,11 +687,6 @@ paths:
   /idp/api/devices:
     get:
       operationId: listDevices
-      parameters:
-      - name: qits-session
-        in: cookie
-        schema:
-          type: string
       responses:
         "200":
           description: OK
@@ -732,10 +708,6 @@ paths:
         required: true
         schema:
           $ref: "#/components/schemas/UUID"
-      - name: qits-session
-        in: cookie
-        schema:
-          type: string
       responses:
         "200":
           description: OK
@@ -769,11 +741,6 @@ paths:
   /idp/api/passkeys:
     get:
       operationId: listPasskeys
-      parameters:
-      - name: qits-session
-        in: cookie
-        schema:
-          type: string
       responses:
         "200":
           description: OK
@@ -795,10 +762,6 @@ paths:
         required: true
         schema:
           type: string
-      - name: qits-session
-        in: cookie
-        schema:
-          type: string
       responses:
         "204":
           description: No Content
@@ -808,11 +771,6 @@ paths:
   /idp/api/register-tokens:
     post:
       operationId: mintRegisterToken
-      parameters:
-      - name: qits-session
-        in: cookie
-        schema:
-          type: string
       responses:
         "200":
           description: OK
@@ -826,11 +784,6 @@ paths:
   /idp/api/remembered-devices:
     get:
       operationId: listRememberedDevices
-      parameters:
-      - name: qits-session
-        in: cookie
-        schema:
-          type: string
       responses:
         "200":
           description: OK
@@ -852,10 +805,6 @@ paths:
         required: true
         schema:
           $ref: "#/components/schemas/UUID"
-      - name: qits-session
-        in: cookie
-        schema:
-          type: string
       responses:
         "204":
           description: No Content
@@ -865,11 +814,6 @@ paths:
   /idp/api/service-clients:
     get:
       operationId: listServiceClients
-      parameters:
-      - name: qits-session
-        in: cookie
-        schema:
-          type: string
       responses:
         "200":
           description: OK
@@ -909,10 +853,6 @@ paths:
       - name: clientId
         in: path
         required: true
-        schema:
-          type: string
-      - name: qits-session
-        in: cookie
         schema:
           type: string
       responses:
@@ -1086,11 +1026,6 @@ paths:
   /idp/api/user-subjects:
     get:
       operationId: listUserSubjects
-      parameters:
-      - name: qits-session
-        in: cookie
-        schema:
-          type: string
       responses:
         "200":
           description: OK
@@ -1106,11 +1041,6 @@ paths:
   /idp/api/users:
     get:
       operationId: listUsers
-      parameters:
-      - name: qits-session
-        in: cookie
-        schema:
-          type: string
       responses:
         "200":
           description: OK
@@ -1132,10 +1062,6 @@ paths:
         required: true
         schema:
           type: string
-      - name: qits-session
-        in: cookie
-        schema:
-          type: string
       responses:
         "204":
           description: No Content
@@ -1145,11 +1071,6 @@ paths:
   /idp/api/workstations:
     get:
       operationId: listWorkstations
-      parameters:
-      - name: qits-session
-        in: cookie
-        schema:
-          type: string
       responses:
         "200":
           description: OK
@@ -1171,10 +1092,6 @@ paths:
         required: true
         schema:
           $ref: "#/components/schemas/UUID"
-      - name: qits-session
-        in: cookie
-        schema:
-          type: string
       responses:
         "200":
           description: OK
@@ -1210,10 +1127,6 @@ paths:
           type: string
       - name: state
         in: query
-        schema:
-          type: string
-      - name: qits-session
-        in: cookie
         schema:
           type: string
       responses:
@@ -1280,4 +1193,4 @@ paths:
       - Idp Token Controller
 info:
   title: qits-idp API
-  version: 2026.1208.115515
+  version: 2026.1209.123506

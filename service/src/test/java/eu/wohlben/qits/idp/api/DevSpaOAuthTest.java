@@ -107,7 +107,23 @@ public class DevSpaOAuthTest {
             "http://user@localhost:4200/auth/callback",
             "http://localhost.evil.example:4200/auth/callback",
             "http://evil.example:4200/auth/callback",
-            "http://localhost:8080/idp/connect/cli")) {
+            "http://localhost:8080/idp/connect/cli",
+            // qits-3523: a platform page, the public host and other loopback spellings are not
+            // this client's; it is for ng serve on the developer's own machine only.
+            "https://qits.localhost:8080/auth/callback",
+            "http://qits.localhost:8080/auth/callback",
+            "https://ci.qits.wohlben.eu/auth/callback",
+            "https://public.qits.wohlben.eu/auth/callback",
+            "https://wohlben.eu/auth/callback",
+            "http://127.0.0.2:4200/auth/callback",
+            "http://0.0.0.0:4200/auth/callback",
+            "http://[::ffff:127.0.0.1]:4200/auth/callback",
+            "http://2130706433:4200/auth/callback",
+            "http://localhost:0/auth/callback",
+            "http://localhost:4200/AUTH/callback",
+            "http://localhost:4200/auth/%63allback",
+            "http://localhost:4200/auth/./callback",
+            "/auth/callback")) {
       authorize(session.token(), CLIENT, foreign, challenge(VERIFIER), "S256")
           .then()
           .statusCode(400)

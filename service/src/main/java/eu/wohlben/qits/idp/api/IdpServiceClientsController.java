@@ -7,7 +7,6 @@ import eu.wohlben.qits.idp.control.ServiceClients.StoredServiceClient;
 import eu.wohlben.qits.idp.error.OAuthException;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
-import jakarta.ws.rs.CookieParam;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
@@ -51,6 +50,8 @@ import org.jboss.resteasy.reactive.RestResponse;
 @Path("/api/service-clients")
 @Produces(MediaType.APPLICATION_JSON)
 public class IdpServiceClientsController {
+
+  @Inject BrowserSession browserSession;
 
   /** The body of {@code POST /api/service-clients}. */
   public record CreateRequest(String clientId) {}
@@ -147,8 +148,8 @@ public class IdpServiceClientsController {
   @Operation(operationId = "getServiceClient")
   public ServiceClientView get(
       @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization,
-      @CookieParam(SessionCookie.NAME) String sessionToken,
       @PathParam("clientId") String clientId) {
+    String sessionToken = browserSession.token();
     requireReader(authorization, sessionToken);
     return serviceClients
         .find(clientId)
@@ -160,8 +161,8 @@ public class IdpServiceClientsController {
   @GET
   @Operation(operationId = "listServiceClients")
   public List<ServiceClientView> list(
-      @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization,
-      @CookieParam(SessionCookie.NAME) String sessionToken) {
+      @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization) {
+    String sessionToken = browserSession.token();
     requireReader(authorization, sessionToken);
     return serviceClients.list().stream().map(IdpServiceClientsController::view).toList();
   }

@@ -2,6 +2,7 @@ package eu.wohlben.qits.idp.api;
 
 import io.vertx.ext.web.RoutingContext;
 import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -71,6 +72,90 @@ public final class SessionCookie {
   /** The clearing line uses the same domain as the opening line, or browsers retain the cookie. */
   public static String clear(boolean secure, String domain) {
     return line("", 0, secure, domain);
+  }
+
+  /**
+   * The one reader of the session cookie (tenth review): the session value in these raw {@code
+   * Cookie} lines, or null. When the name appears more than once, in any spelling a lenient reader
+   * would also take for it (after a {@code ,}, after whitespace, in another case, in a second
+   * {@code Cookie} line), there is no session: a host under the domain can plant a second cookie
+   * with a longer {@code Path}, which browsers send first, and a framework reader that takes the
+   * first or the last value would act on it. A single clean pair {@code qits-session=value} (value
+   * optionally quoted, cookie-octets only) is the session; anything else is none. The same rule as
+   * qits-ingress-core's {@code Sessions.cookieValue} and the Go {@code auth} package.
+   */
+  public static String read(List<String> lines) {
+    if (lines == null) {
+      return null;
+    }
+    int seen = 0;
+    String value = null;
+    for (String line : lines) {
+      if (line == null) {
+        continue;
+      }
+      if (mentions(line)) {
+        seen += count(line);
+      }
+      for (String pair : line.split(";", -1)) {
+        String p = pair.startsWith(" ") ? pair.substring(1) : pair;
+        if (p.startsWith(NAME + "=")) {
+          value = p.substring(NAME.length() + 1);
+        }
+      }
+    }
+    if (seen != 1 || value == null) {
+      return null;
+    }
+    if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) {
+      value = value.substring(1, value.length() - 1);
+    }
+    if (value.isEmpty()) {
+      return null;
+    }
+    for (int i = 0; i < value.length(); i++) {
+      char c = value.charAt(i);
+      if (c <= 0x20 || c >= 0x7f || c == '"' || c == ',' || c == ';' || c == '\\') {
+        return null;
+      }
+    }
+    return value;
+  }
+
+  /** Whether these {@code Cookie} lines name the session cookie at all, in any spelling. */
+  public static boolean present(List<String> lines) {
+    if (lines == null) {
+      return false;
+    }
+    for (String line : lines) {
+      if (line != null && count(line) > 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean mentions(String line) {
+    return line.toLowerCase(Locale.ROOT).contains(NAME);
+  }
+
+  /** How many times the name starts a {@code name=} in this line, case and spacing ignored. */
+  private static int count(String line) {
+    String l = line.toLowerCase(Locale.ROOT);
+    int seen = 0;
+    for (int at = l.indexOf(NAME); at >= 0; at = l.indexOf(NAME, at + NAME.length())) {
+      if (at > 0 && " \t;,\"".indexOf(l.charAt(at - 1)) < 0) {
+        continue;
+      }
+      int k = at + NAME.length();
+      while (k < l.length() && (l.charAt(k) == ' ' || l.charAt(k) == '\t')) {
+        k++;
+      }
+      if (k < l.length() && l.charAt(k) == '=') {
+        seen++;
+      }
+    }
+    return seen;
   }
 
   /**

@@ -23,7 +23,7 @@ Everything is served under `/idp`, the segment the gateway routes verbatim.
 |---|---|
 | `GET /idp/.well-known/openid-configuration` | discovery. An OIDC consumer configured with auth-server-url `https://idp.qits.<domain>/idp` derives this URL itself. A caller on the public name is told the public endpoints. |
 | `GET /idp/jwks` | the public signing keys, each with its `kid`. |
-| `GET /idp/authorize` | signed-in browser approval for the public clients' Authorization Code + PKCE (S256) flow: `qits-git-workstation`, `qits-cli`, `qits-spa` (every platform page that signs in with a bearer, callback `https://<host>/auth/callback` where `<host>` is the platform's domain or any name under it — the same anchor as the login page's `return_host` — default port, no query or fragment), and `qits-landing-dev` (the landing SPA under `ng serve`, callback `http://localhost:<port>/auth/callback`). |
+| `GET /idp/authorize` | signed-in browser approval for the public clients' Authorization Code + PKCE (S256) flow: `qits-git-workstation`, `qits-cli`, `qits-spa` (every platform page that signs in with a bearer, callback `https://<host>/auth/callback` where `<host>` is a private application host, `qits.<domain>` or `<app>.qits.<domain>` with one label that is not `public` — the same rule as the login page's `return_host` — default port, no query or fragment), and `qits-landing-dev` (the landing SPA under `ng serve`, callback `http://localhost:<port>/auth/callback`). |
 | `POST /idp/token` | `application/x-www-form-urlencoded`: `client_credentials`, workstation `authorization_code`, rotating workstation `refresh_token`, or the RFC 8693 token exchange (`urn:ietf:params:oauth:grant-type:token-exchange`, configured actors only — see [Token exchange](#token-exchange)). |
 | `POST /idp/api/clients` | commission a credential for one dynamic context. |
 | `GET /idp/api/clients` | the caller's own live commissions. |
@@ -580,13 +580,14 @@ and neither the 404 nor the 409 self-delete publishes anything.
     Set-Cookie: qits-session=<43 chars>; Path=/; Domain=wohlben.eu; Max-Age=43200; HttpOnly; SameSite=Lax
 
 `Secure` is appended when the request — or `X-Forwarded-Proto` — says https. `Domain=` is the stated
-domain itself, so the apex and every browser host under it share one login; localhost has no parent
-and leaves it host-only. `Path=/` because the cookie is for the **edge**, which
+domain itself, so every host under it receives the cookie; localhost has no parent and leaves it
+host-only. Receiving the cookie is not being trusted: only a private application host is a return
+host, a CORS origin or a page that may write (below). `Path=/` because the cookie is for the **edge**, which
 introspects it on requests to every segment, not for this service. The edge removes this named
 cookie before proxying to machine-only registry, mirror, and git-host vhosts.
 
-WebAuthn still runs only at the canonical apex origin. An unauthenticated environment navigation is
-sent there with a return authority and path; after login or registration the SPA asks
+WebAuthn still runs only at the canonical origin, `https://idp.qits.<domain>`. An unauthenticated
+navigation is sent there with a return authority and path; after login or registration the SPA asks
 `GET /idp/api/auth/return-location`. This service validates the authority against its browser-host
 allow-list and returns an absolute location. A public query string therefore cannot turn the login
 page into an open redirect.
@@ -623,31 +624,47 @@ disagreement fails every passkey ceremony closed — registration and login alik
 configuration error logged anywhere. Both sides come from one value now, which is why the check
 should be impossible to trip and why it is worth making.
 
-**The allow-list in particular is not configuration.** It is derived from that same domain as
-exactly two entries: the exact authority `<domain>`, and the wildcard `*.<domain>`, which matches
-up to **three** extra labels in front of it. Three is the hostname grammar's own depth: a name is
-`<app>[.<env>].<project>.<domain>` read right to left, so the two entries cover `wohlben.eu`,
-`qits.wohlben.eu`, `projects.qits.wohlben.eu`, `dev.qits.wohlben.eu` and
-`projects.dev.qits.wohlben.eu` — every application, of every project, in every environment, with
-this service knowing no project and no environment name. A fourth label is not a name the grammar
-can produce and is refused.
+**The allow-list in particular is not configuration.** It is derived from that same domain as one
+rule, the private application host (qits-3523): exactly `qits.<domain>`, or `<app>.qits.<domain>`
+where `<app>` is one label of `a-z`, `0-9` and inner `-`, and not `public`. There is no wildcard and
+no depth: the apex `<domain>`, `node.<domain>` and `public.qits.<domain>` are refused, because they
+resolve to the public address, where qits-public answers and anyone can claim a path. A deeper
+name such as `ci.dev.qits.<domain>` is refused too. The landing page at `qits.<domain>` is the door.
 
-The port is part of an authority, so the canonical origin's port (where it has one) is appended to
-both derived entries: locally the domain is `localhost` and the list is `localhost:8080` and
-`*.localhost:8080`, which refuses `qits.localhost:9090`. The session cookie already spans those
-hosts through `Domain=<parent domain>`, and WebAuthn is untouched because the ceremony still runs
-only at the canonical origin.
+The port is part of an authority, so the canonical origin's port (where it has one) is appended:
+locally the domain is `localhost` and the rule admits `localhost:8080`, `qits.localhost:8080` and
+`<app>.qits.localhost:8080`, and refuses `qits.localhost:9090`. On a public installation an
+authority with a port is refused. WebAuthn is untouched, because the ceremony still runs only at the
+canonical origin.
 
-**Three labels is a wider allow-list and not a wider trust boundary.** The wildcard is anchored
-under the platform's own domain by construction, and the zone points `*`, `*.*` and `*.*.*` at the
-platform's edge, where a name no vhost claims answers 404. An extra label therefore reaches deeper
-*under* names the one-label rule already admitted, all of them served by this platform, so it opens
-no redirect to a foreign host. The anchor is what carries that argument, not the label count: an
-entry whose parent authority is not the platform's own domain would already have been an open door
-at one label, and a derived list cannot produce one.
+**The same rule guards every browser write and CORS** (`api/BrowserOriginGate`, qits-3523). The
+library's gate is off here, so idp checks this itself, in one route before every endpoint:
 
-The process refuses to start when the derived list does not name the canonical origin's own
-authority. With a list derived from the domain that can only mean the domain or the canonical
+- A POST, PUT, PATCH or DELETE under `/idp/api/` is refused with 403 unless its `Origin` (or, with
+  no `Origin`, the origin of its `Referer`) is a private application host. With neither header it
+  is refused when it carries the session or device cookie, and passes when it does not: the CLI's
+  `qits users register` sends no cookie and no `Origin`. A request with `Authorization` and no
+  browser cookie (a bearer or Basic caller: the CLI, services, the bootstrap's register-token mint)
+  is not checked. This covers every cookie-authenticated write: `auth/register-options`,
+  `auth/register`, `auth/resume`, `auth/logout`, `auth/password`, `register-tokens`,
+  `passkeys/{id}`, `remembered-devices/{id}`, `users/{username}`, `devices/{familyId}` and
+  `workstations/{familyId}`, and the login endpoints `auth/login-options` and `auth/login` (login
+  CSRF). Only idp's own page calls them; `ng serve` and every other page sign in through
+  `/idp/authorize`, a navigation, and spend the code at `/idp/token`, which is not under
+  `/idp/api/`.
+- An `Origin` that is neither a private application host nor a loopback page
+  (`http://localhost[:port]`, `http://127.0.0.1[:port]`) is removed before CORS runs, so the
+  public host, the apex and `node.<domain>` get no CORS headers.
+
+**The session cookie is read once, strictly** (`SessionCookie.read`, through `BrowserSession`).
+idp parses the raw `Cookie` lines itself and never uses `@CookieParam` for it, which also splits on
+`,` and keeps the last value. When `qits-session` appears more than once, in any spelling a lenient
+reader also accepts (after `,` or whitespace, another case, a second `Cookie` line), the request has
+no session: a host under the domain can plant a second cookie with a longer `Path`, which browsers
+send first. The same rule is in qits-ingress-core and the Go `auth` package.
+
+The process refuses to start when the rule does not admit the canonical origin's own
+authority. With a rule derived from the domain that can only mean the domain or the canonical
 origin is wrong, which is exactly when starting anyway — and issuing bounces nobody can return
 from — would be worse than not starting.
 
@@ -761,7 +778,7 @@ without the edge. It is in its adoption step: the edge still owns `idp.qits.<dom
 | `deployments.yml` | What happens |
 | --- | --- |
 | no `tls` key | As before: plain HTTP on 8080. The edge does TLS and CORS. |
-| `tls: wildcard` (now) | The deployer hands over the platform certificate (swarm secrets) and sets `QITS_TLS_CERT_FILE`, `QITS_TLS_KEY_FILE` and `QITS_SERVED_HOSTS`. The library then turns on, at run time: TLS on 443, CORS for https pages under the domain (with credentials) and loopback pages (without), 421 for a TLS request to a name other than `idp.qits.<domain>`, and a 5 s shutdown delay. A renewal redeploys the service (`certificate_reload: restart`). Port 8080 is unchanged, and the edge still proxies to it. |
+| `tls: wildcard` (now) | The deployer hands over the platform certificate (swarm secrets) and sets `QITS_TLS_CERT_FILE`, `QITS_TLS_KEY_FILE` and `QITS_SERVED_HOSTS`. The library then turns on, at run time: TLS on 443, CORS for private application hosts (with credentials) and loopback pages (without); `api/BrowserOriginGate` removes any other `Origin` first, so this holds with the released library too; 421 for a TLS request to a name other than `idp.qits.<domain>`, and a 5 s shutdown delay. A renewal redeploys the service (`certificate_reload: restart`). Port 8080 is unchanged, and the edge still proxies to it. |
 | `tls: wildcard` and `ingress: direct` | The cutover, a later release: qits-dns points the name at the service. Nothing changes inside the service. |
 
 **What idp keeps off, and why.** Only TLS and CORS apply here. `api/IngressGateOff`, a run-time

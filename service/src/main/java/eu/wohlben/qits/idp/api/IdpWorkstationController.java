@@ -8,7 +8,6 @@ import eu.wohlben.qits.idp.control.WorkstationCredentials;
 import eu.wohlben.qits.idp.error.AuthException;
 import eu.wohlben.qits.idp.error.OAuthException;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.CookieParam;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -53,6 +52,8 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 @Produces(MediaType.APPLICATION_JSON)
 public class IdpWorkstationController {
 
+  @Inject BrowserSession browserSession;
+
   private static final String RESPONSE_TYPE_CODE = "code";
   private static final String S256 = "S256";
 
@@ -93,13 +94,13 @@ public class IdpWorkstationController {
   @Operation(operationId = "authorize")
   public Response authorize(
       @Context UriInfo uriInfo,
-      @CookieParam(SessionCookie.NAME) String sessionToken,
       @QueryParam("response_type") String responseType,
       @QueryParam("client_id") String requestedClientId,
       @QueryParam("redirect_uri") String redirectUri,
       @QueryParam("code_challenge") String codeChallenge,
       @QueryParam("code_challenge_method") String challengeMethod,
       @QueryParam("state") String state) {
+    String sessionToken = browserSession.token();
     PublicClient client =
         publicClients
             .byId(requestedClientId)
@@ -154,7 +155,8 @@ public class IdpWorkstationController {
   @GET
   @Path("/api/devices")
   @Operation(operationId = "listDevices")
-  public java.util.List<Device> devices(@CookieParam(SessionCookie.NAME) String sessionToken) {
+  public java.util.List<Device> devices() {
+    String sessionToken = browserSession.token();
     return workstations.list(requireSession(sessionToken).userId()).stream()
         .map(
             family ->
@@ -181,17 +183,16 @@ public class IdpWorkstationController {
   @GET
   @Path("/api/workstations")
   @Operation(operationId = "listWorkstations")
-  public java.util.List<Device> list(@CookieParam(SessionCookie.NAME) String sessionToken) {
-    return devices(sessionToken);
+  public java.util.List<Device> list() {
+    return devices();
   }
 
   /** Revoke a grant. A foreign id is indistinguishable from no such grant. */
   @DELETE
   @Path("/api/devices/{familyId}")
   @Operation(operationId = "revokeDevice")
-  public Response revokeDevice(
-      @CookieParam(SessionCookie.NAME) String sessionToken,
-      @jakarta.ws.rs.PathParam("familyId") UUID familyId) {
+  public Response revokeDevice(@jakarta.ws.rs.PathParam("familyId") UUID familyId) {
+    String sessionToken = browserSession.token();
     if (!workstations.revoke(requireSession(sessionToken).userId(), familyId)) {
       throw OAuthException.notFound("signed-in device not found");
     }
@@ -202,10 +203,8 @@ public class IdpWorkstationController {
   @DELETE
   @Path("/api/workstations/{familyId}")
   @Operation(operationId = "revokeWorkstation")
-  public Response revoke(
-      @CookieParam(SessionCookie.NAME) String sessionToken,
-      @jakarta.ws.rs.PathParam("familyId") UUID familyId) {
-    return revokeDevice(sessionToken, familyId);
+  public Response revoke(@jakarta.ws.rs.PathParam("familyId") UUID familyId) {
+    return revokeDevice(familyId);
   }
 
   private Sessions.Live requireSession(String sessionToken) {

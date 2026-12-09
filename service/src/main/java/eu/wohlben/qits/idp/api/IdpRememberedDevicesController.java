@@ -8,7 +8,6 @@ import eu.wohlben.qits.idp.control.Users;
 import eu.wohlben.qits.idp.error.AuthException;
 import eu.wohlben.qits.idp.error.OAuthException;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.CookieParam;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
@@ -60,6 +59,8 @@ import org.jose4j.jwt.MalformedClaimException;
 @Produces(MediaType.APPLICATION_JSON)
 public class IdpRememberedDevicesController {
 
+  @Inject BrowserSession browserSession;
+
   private static final Logger LOG = Logger.getLogger(IdpRememberedDevicesController.class);
 
   /** What {@code TokenService.cli} stamps a person's CLI token with, and the only bearer here. */
@@ -93,8 +94,8 @@ public class IdpRememberedDevicesController {
   @GET
   @Operation(operationId = "listRememberedDevices")
   public RestResponse<List<RememberedDevice>> list(
-      @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization,
-      @CookieParam(SessionCookie.NAME) String sessionToken) {
+      @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization) {
+    String sessionToken = browserSession.token();
     Caller caller = caller(authorization, sessionToken);
     List<RememberedDevice> answer =
         devices.list(caller.userId()).stream()
@@ -121,8 +122,8 @@ public class IdpRememberedDevicesController {
   @Operation(operationId = "revokeRememberedDevice")
   public RestResponse<Void> revoke(
       @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization,
-      @CookieParam(SessionCookie.NAME) String sessionToken,
       @PathParam("id") UUID id) {
+    String sessionToken = browserSession.token();
     Caller caller = caller(authorization, sessionToken);
     if (!devices.revoke(caller.userId(), id)) {
       throw OAuthException.notFound("remembered device not found");

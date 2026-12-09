@@ -84,6 +84,8 @@ import org.jboss.resteasy.reactive.RestResponse;
 @Blocking
 public class IdpAuthController {
 
+  @Inject BrowserSession browserSession;
+
   private static final Logger LOG = Logger.getLogger(IdpAuthController.class);
 
   /**
@@ -179,8 +181,8 @@ public class IdpAuthController {
   @Operation(operationId = "getRegisterOptions")
   public String registerOptions(
       @Context RoutingContext ctx,
-      @CookieParam(SessionCookie.NAME) String sessionToken,
       RegisterRequest request) {
+    String sessionToken = browserSession.token();
     Registrant who = registrant(request, sessionToken);
     // displayName is the username: this idp stores no display name, and a browser prompt showing
     // the login name is the honest thing for an installation with one operator.
@@ -208,8 +210,8 @@ public class IdpAuthController {
   @Operation(operationId = "register")
   public RestResponse<RegisteredView> register(
       @Context RoutingContext ctx,
-      @CookieParam(SessionCookie.NAME) String sessionToken,
       RegisterRequest request) {
+    String sessionToken = browserSession.token();
     if (request != null && request.password() != null && !request.password().isEmpty()) {
       throw AuthException.invalidRequest(
           "the idp sets the password on registration; do not send one");
@@ -369,8 +371,8 @@ public class IdpAuthController {
   @Operation(operationId = "logout")
   public Response logout(
       @Context RoutingContext ctx,
-      @CookieParam(SessionCookie.NAME) String sessionToken,
       @CookieParam(DeviceCookie.NAME) String deviceSecret) {
+    String sessionToken = browserSession.token();
     Sessions.Live session = requireSession(sessionToken);
     sessions.revoke(sessionToken);
     boolean forgot = devices.revoke(session.userId(), session.deviceId());
@@ -400,8 +402,8 @@ public class IdpAuthController {
   @Path("/password")
   @Consumes(MediaType.APPLICATION_JSON)
   @Operation(operationId = "setPassword")
-  public Response password(
-      @CookieParam(SessionCookie.NAME) String sessionToken, PasswordRequest request) {
+  public Response password(PasswordRequest request) {
+    String sessionToken = browserSession.token();
     Sessions.Live session = requireSession(sessionToken);
     users.setPassword(
         session.userId(), Users.requirePassword(request == null ? null : request.password()));
