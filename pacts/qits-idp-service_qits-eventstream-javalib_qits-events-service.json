@@ -18,7 +18,7 @@
           "qits-via": {
             "artifact": "eu.wohlben.qits:qits-eventstream",
             "repository": "qits-eventstream-javalib",
-            "version": "2026.1209.161650"
+            "version": "2026.1209.172256"
           }
         }
       },
@@ -84,7 +84,7 @@
           "qits-via": {
             "artifact": "eu.wohlben.qits:qits-eventstream",
             "repository": "qits-eventstream-javalib",
-            "version": "2026.1209.161650"
+            "version": "2026.1209.172256"
           }
         }
       },
