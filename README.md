@@ -40,8 +40,8 @@ Everything is served under `/idp`, the segment the gateway routes verbatim.
 | `POST /idp/api/auth/register-options` | WebAuthn creation options. Guarded by a register token or a session. |
 | `POST /idp/api/auth/register` | an attestation → an account and a session; with a token and no attestation, the idp generates the password and answers it once as `password`. A body that sends a `password` is 400. |
 | `POST /idp/api/auth/login-options` | WebAuthn request options. Anonymous. |
-| `POST /idp/api/auth/login` | an assertion or `{username, password}` → a session; with `remember: true` also a `qits-device` cookie (qits-1944). |
-| `POST /idp/api/auth/resume` | spend the `qits-device` cookie for a fresh session; rotates it. Anonymous; 401 clears the cookie. |
+| `POST /idp/api/auth/login` | an assertion or `{username, password}` → a session; with `remember: true` also a device cookie, `__Host-qits-device` (`qits-device` locally; qits-1944, qits-3523). |
+| `POST /idp/api/auth/resume` | spend the device cookie for a fresh session; rotates it. Anonymous; 401 clears the cookie, except when two arrived (see "The device cookie"). |
 | `POST /idp/api/auth/logout` | revoke the session, forget its remembered device, and clear both cookies. |
 | `POST /idp/api/auth/password` | set or replace the signed-in account's password. |
 | `POST /idp/api/sessions/introspect` | what the edge asks a cookie about. Basic, a service client. |
@@ -661,11 +661,29 @@ library's gate is off here, so idp checks this itself, in one route before every
   need a private application host; the bearer and Basic APIs (`clients`, `tokens`,
   `service-clients`, `gc`, `sessions/introspect`, `tokens/introspect`) are untouched without a
   browser cookie; `/idp/token` follows the third rule; `/idp/authorize`, health, metrics,
-  discovery and the key set are GET and not checked. Quarkus' own WebAuthn endpoints are off; the
-  passkey ceremonies are the `auth/*` endpoints above.
+  discovery and the key set are GET and not checked. Quarkus' own WebAuthn routes
+  (`/idp/q/webauthn/*`, `/.well-known/webauthn`) answer 404 (`api/CookieAndRouteGuards`); the
+  extension still registers them with its login and registration endpoints off, and nothing uses
+  them. The passkey ceremonies are the `auth/*` endpoints above.
 - An `Origin` that is neither a private application host nor a loopback page
   (`http://localhost[:port]`, `http://127.0.0.1[:port]`) is removed before CORS runs, so the
   public host, the apex and `node.<domain>` get no CORS headers.
+
+**The device cookie** (qits-3523, eleventh review). A remembered browser holds
+`__Host-qits-device=<secret>; Path=/; HttpOnly; SameSite=Lax; Secure`, with no `Domain`. Browsers
+store a `__Host-` cookie only from the host itself, `Secure`, `Path=/`, without `Domain`, so no
+sibling host can plant one (the cookie prefix rule of RFC 6265bis, in every current browser; that
+is what this relies on). Before, a sibling could plant `qits-device` for the domain on the
+`/idp/api/auth` path; the landing app's automatic resume then spent the attacker's device and
+signed the victim in as the attacker. Now:
+
+- The cookie is read only by the strict reader. Two values, in any spelling, are no device, and
+  the 401 then carries no clearing line, because a line names no value and would delete the real
+  one too.
+- The old name, `qits-device`, is never read. A browser that still sends it gets a clearing line
+  (host-only, `Path=/idp/api/auth`). Remembered browsers sign in once more.
+- Locally (`localhost`, plain http) the cookie keeps its old name and path: a `__Host-` cookie must
+  be `Secure`, and a host-only cookie on localhost has no sibling to plant it.
 
 **The session cookie is read once, strictly** (`SessionCookie.read`, through `BrowserSession`).
 idp parses the raw `Cookie` lines itself and never uses `@CookieParam` for it, which also splits on

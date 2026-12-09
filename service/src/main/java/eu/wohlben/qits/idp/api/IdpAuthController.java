@@ -27,6 +27,7 @@ import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.util.Map;
+import java.util.List;
 import java.util.Optional;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.jboss.logging.Logger;
@@ -304,7 +305,8 @@ public class IdpAuthController {
           DeviceCookie.set(
               remembered.secret(),
               Devices.remaining(remembered.absoluteExpiresAt()),
-              SessionCookie.isSecure(ctx)));
+              SessionCookie.isSecure(ctx),
+              browserSso.local()));
     }
     return issued(ctx, sessions.open(account));
   }
@@ -324,20 +326,30 @@ public class IdpAuthController {
   @POST
   @Path("/resume")
   @Operation(operationId = "resume")
-  public Response resume(
-      @Context RoutingContext ctx, @CookieParam(DeviceCookie.NAME) String deviceSecret) {
+  public Response resume(@Context RoutingContext ctx) {
     boolean secure = SessionCookie.isSecure(ctx);
-    Optional<Devices.Resumed> resumed = devices.resume(deviceSecret);
+    boolean local = browserSso.local();
+    List<String> cookies = ctx.request().headers().getAll(HttpHeaders.COOKIE);
+    // Strictly (qits-3523): two device cookies, in any spelling, are no device. Never through
+    // @CookieParam, which kept the last value, so a planted one won.
+    String deviceSecret = DeviceCookie.read(cookies, local);
+    Optional<Devices.Resumed> resumed =
+        deviceSecret == null ? Optional.empty() : devices.resume(deviceSecret);
     if (resumed.isEmpty()) {
       // The login's own refusal, byte for byte, plus the clearing line. Thrown, it would lose the
       // header; built through the mapper, it cannot drift from the shape every 401 here has.
-      return Response.fromResponse(
+      Response.ResponseBuilder refused =
+          Response.fromResponse(
               new AuthExceptionMapper()
                   .toResponse(
                       AuthException.invalidCredentials(
-                          "the remembered device is unknown, expired or revoked")))
-          .header(HttpHeaders.SET_COOKIE, DeviceCookie.clear(secure))
-          .build();
+                          "the remembered device is unknown, expired or revoked")));
+      // With two values the browser's own device cookie may be one of them: a clearing line
+      // names no value, so it would delete that one too. Nothing is cleared then.
+      if (!DeviceCookie.duplicated(cookies, local)) {
+        refused.header(HttpHeaders.SET_COOKIE, DeviceCookie.clear(secure, local));
+      }
+      return refused.build();
     }
     Devices.Resumed answer = resumed.get();
     Response.ResponseBuilder ok =
@@ -349,7 +361,8 @@ public class IdpAuthController {
     if (answer.secret() != null) {
       ok.header(
           HttpHeaders.SET_COOKIE,
-          DeviceCookie.set(answer.secret(), Devices.remaining(answer.absoluteExpiresAt()), secure));
+          DeviceCookie.set(
+              answer.secret(), Devices.remaining(answer.absoluteExpiresAt()), secure, local));
     }
     return ok.header(HttpHeaders.CACHE_CONTROL, "no-store").header("Pragma", "no-cache").build();
   }
@@ -369,9 +382,9 @@ public class IdpAuthController {
   @POST
   @Path("/logout")
   @Operation(operationId = "logout")
-  public Response logout(
-      @Context RoutingContext ctx,
-      @CookieParam(DeviceCookie.NAME) String deviceSecret) {
+  public Response logout(@Context RoutingContext ctx) {
+    String deviceSecret =
+        DeviceCookie.read(ctx.request().headers().getAll(HttpHeaders.COOKIE), browserSso.local());
     String sessionToken = browserSession.token();
     Sessions.Live session = requireSession(sessionToken);
     sessions.revoke(sessionToken);
@@ -384,7 +397,7 @@ public class IdpAuthController {
     boolean secure = SessionCookie.isSecure(ctx);
     return Response.noContent()
         .header(HttpHeaders.SET_COOKIE, SessionCookie.clear(secure, browserSso.cookieDomain()))
-        .header(HttpHeaders.SET_COOKIE, DeviceCookie.clear(secure))
+        .header(HttpHeaders.SET_COOKIE, DeviceCookie.clear(secure, browserSso.local()))
         .build();
   }
 

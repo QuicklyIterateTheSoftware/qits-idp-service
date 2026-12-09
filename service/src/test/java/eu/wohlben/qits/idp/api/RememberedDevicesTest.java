@@ -255,7 +255,7 @@ public class RememberedDevicesTest {
   public void noUnknownOrBlankCookieIsTheLoginsOne401AndClearsTheCookie() {
     assertRefused(given().when().post("/idp/api/auth/resume"));
     assertRefused(resume("not-a-device-" + UUID.randomUUID()));
-    assertRefused(given().cookie(DeviceCookie.NAME, "").when().post("/idp/api/auth/resume"));
+    assertRefused(given().cookie(DeviceCookie.name(true), "").when().post("/idp/api/auth/resume"));
 
     // The same shape as a login refused for bad credentials.
     Account account = account();
@@ -374,7 +374,7 @@ public class RememberedDevicesTest {
     Response loggedOut =
         given()
             .cookie(SessionCookie.NAME, sessionOf(remembered))
-            .cookie(DeviceCookie.NAME, deviceOf(remembered))
+            .cookie(DeviceCookie.name(true), deviceOf(remembered))
             .when()
             .post("/idp/api/auth/logout");
     loggedOut.then().statusCode(204);
@@ -518,7 +518,7 @@ public class RememberedDevicesTest {
   }
 
   private static Response resume(String deviceSecret) {
-    return given().cookie(DeviceCookie.NAME, deviceSecret).when().post("/idp/api/auth/resume");
+    return given().cookie(DeviceCookie.name(true), deviceSecret).when().post("/idp/api/auth/resume");
   }
 
   private static Response revoke(io.restassured.specification.RequestSpecification spec, UUID id) {
@@ -580,7 +580,7 @@ public class RememberedDevicesTest {
   }
 
   private static String deviceLine(Response response) {
-    return line(response, DeviceCookie.NAME);
+    return line(response, DeviceCookie.name(true));
   }
 
   private static String valueOf(String line, String name) {
@@ -592,7 +592,7 @@ public class RememberedDevicesTest {
   }
 
   private static String deviceOf(Response response) {
-    return valueOf(deviceLine(response), DeviceCookie.NAME);
+    return valueOf(deviceLine(response), DeviceCookie.name(true));
   }
 
   private static long maxAge(String line) {

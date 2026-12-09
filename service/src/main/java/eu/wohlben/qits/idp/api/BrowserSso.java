@@ -137,6 +137,11 @@ public class BrowserSso {
     return cookieDomain;
   }
 
+  /** Whether this is a local installation (no domain stated): host-only cookies, plain http. */
+  boolean local() {
+    return cookieDomain == null;
+  }
+
   /**
    * The origin a browser actually reaches this idp on — scheme and authority, no trailing slash.
    *

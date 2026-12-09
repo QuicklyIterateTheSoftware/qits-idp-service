@@ -70,7 +70,7 @@
           "type" : "eu.wohlben.qits.idp.api.AuthExceptionMapper",
           "kind" : "via",
           "via" : "eu.wohlben.qits.idp.control.Devices$Resumed",
-          "site" : "IdpAuthController.resume(RoutingContext, String)"
+          "site" : "IdpAuthController.resume(RoutingContext)"
         },
         {
           "type" : "eu.wohlben.qits.idp.api.IdpRememberedDevicesController$RememberedDevice",
@@ -156,7 +156,7 @@
           "type" : "eu.wohlben.qits.idp.api.AuthExceptionMapper",
           "kind" : "via",
           "via" : "eu.wohlben.qits.idp.control.Devices$Resumed",
-          "site" : "IdpAuthController.resume(RoutingContext, String)"
+          "site" : "IdpAuthController.resume(RoutingContext)"
         },
         {
           "type" : "eu.wohlben.qits.idp.control.Devices$Resumed",
@@ -284,7 +284,7 @@
           "type" : "eu.wohlben.qits.idp.api.AuthExceptionMapper",
           "kind" : "via",
           "via" : "eu.wohlben.qits.idp.control.Sessions$Opened",
-          "site" : "IdpAuthController.resume(RoutingContext, String)"
+          "site" : "IdpAuthController.resume(RoutingContext)"
         },
         {
           "type" : "eu.wohlben.qits.idp.api.IdpRegisterTokensController$MintResponse",
@@ -544,7 +544,7 @@
           "type" : "eu.wohlben.qits.idp.api.AuthExceptionMapper",
           "kind" : "via",
           "via" : "eu.wohlben.qits.idp.control.Sessions$Opened",
-          "site" : "IdpAuthController.resume(RoutingContext, String)"
+          "site" : "IdpAuthController.resume(RoutingContext)"
         },
         {
           "type" : "eu.wohlben.qits.idp.api.IdpAuthController$Registrant",
@@ -878,7 +878,7 @@
           "type" : "eu.wohlben.qits.idp.api.AuthExceptionMapper",
           "kind" : "via",
           "via" : "eu.wohlben.qits.idp.control.Devices$Resumed",
-          "site" : "IdpAuthController.resume(RoutingContext, String)"
+          "site" : "IdpAuthController.resume(RoutingContext)"
         },
         {
           "type" : "eu.wohlben.qits.idp.api.IdpAuthController$Registrant",

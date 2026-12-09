@@ -282,7 +282,7 @@ public class UserAdministrationTest {
         inTx(() -> IdpDeviceSecret.<IdpDeviceSecret>findById(ClientSecret.hash(deviceSecret)))
             .deviceId;
     given()
-        .cookie(DeviceCookie.NAME, deviceSecret)
+        .cookie(DeviceCookie.name(true), deviceSecret)
         .when()
         .post("/idp/api/auth/resume")
         .then()
@@ -586,10 +586,10 @@ public class UserAdministrationTest {
     response.then().statusCode(200);
     String line =
         response.getHeaders().getValues("Set-Cookie").stream()
-            .filter(value -> value.startsWith(DeviceCookie.NAME + "="))
+            .filter(value -> value.startsWith(DeviceCookie.name(true) + "="))
             .findFirst()
             .orElseThrow();
-    return line.substring((DeviceCookie.NAME + "=").length(), line.indexOf(';'));
+    return line.substring((DeviceCookie.name(true) + "=").length(), line.indexOf(';'));
   }
 
   private static Response passwordLogin(String username, String password) {

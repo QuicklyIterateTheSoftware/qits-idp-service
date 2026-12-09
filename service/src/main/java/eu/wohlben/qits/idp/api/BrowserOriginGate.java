@@ -83,7 +83,8 @@ public class BrowserOriginGate {
   private boolean mayWrite(RoutingContext ctx) {
     var headers = ctx.request().headers();
     List<String> cookies = headers.getAll("Cookie");
-    boolean browserCookie = SessionCookie.present(cookies) || deviceCookie(cookies);
+    // The device cookie by its new name and its old one (qits-3523), in any spelling.
+    boolean browserCookie = SessionCookie.present(cookies) || DeviceCookie.present(cookies);
     String authorization = headers.get("Authorization");
     if (!browserCookie && authorization != null && !authorization.isBlank()) {
       return true;
@@ -128,15 +129,6 @@ public class BrowserOriginGate {
     } catch (Exception bad) {
       return "invalid:";
     }
-  }
-
-  private static boolean deviceCookie(List<String> lines) {
-    for (String line : lines) {
-      if (line != null && line.toLowerCase(Locale.ROOT).contains(DeviceCookie.NAME)) {
-        return true;
-      }
-    }
-    return false;
   }
 
   /** {@code http://localhost[:port]} or {@code http://127.0.0.1[:port]}: a dev SPA, bearer only. */
