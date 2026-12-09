@@ -42,6 +42,20 @@ final class PlatformDomain {
   static final String PROJECT = PlatformHostname.PROJECT;
 
   /**
+   * qits-public's host label (qits-3523): it serves the public internet at {@code
+   * public.qits.<domain>} and may be hostile, so it is never a browser host of this platform. The
+   * value is qits-ingress-core's {@code PlatformHosts.PUBLIC_LABEL}; the qits-ingress-core this
+   * service depends on does not have that constant yet, so {@code PlatformDomainTest} pins the
+   * value here.
+   */
+  static final String PUBLIC_LABEL = "public";
+
+  /** qits-public's host for a stated domain. */
+  static String publicHost(String domain) {
+    return PUBLIC_LABEL + "." + PROJECT + "." + domain;
+  }
+
+  /**
    * The developer's domain, and the default when nothing states one.
    *
    * <p>A single label, which is what tells the two installations apart below: a public domain has a

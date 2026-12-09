@@ -1,6 +1,7 @@
 package eu.wohlben.qits.idp.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -105,6 +106,32 @@ public class BrowserSsoTest {
     assertEquals("https://wohlben.eu/", sso.returnLocation("evilwohlben.eu", "/"));
     // Still no open redirect through the path either.
     assertEquals("https://wohlben.eu/", sso.returnLocation("evil.example", "//evil.example"));
+  }
+
+  /** qits-3523: qits-public's host may be hostile; no login lands there, however it is spelled. */
+  @Test
+  public void thePublicHostIsNeverAReturnHost() {
+    BrowserSso sso = sso("wohlben.eu");
+    for (String host :
+        List.of(
+            "public.qits.wohlben.eu",
+            "PUBLIC.Qits.WOHLBEN.eu",
+            "public.qits.wohlben.eu:443",
+            "x.public.qits.wohlben.eu",
+            "a.b.public.qits.wohlben.eu")) {
+      assertFalse(sso.allows(BrowserSso.authority(host)), host);
+      assertEquals("https://wohlben.eu/x", sso.returnLocation(host, "/x"), host);
+    }
+    assertTrue(sso.allows("publicx.qits.wohlben.eu"), "only the label itself");
+    assertFalse(sso("localhost").allows("public.qits.localhost:8080"));
+  }
+
+  @Test
+  public void thePublicLabelIsTheIngressLibrarysValue() {
+    // qits-ingress-core's PlatformHosts.PUBLIC_LABEL; this service's version of the library does
+    // not carry the constant yet.
+    assertEquals("public", PlatformDomain.PUBLIC_LABEL);
+    assertEquals("public.qits.wohlben.eu", PlatformDomain.publicHost("wohlben.eu"));
   }
 
   @Test

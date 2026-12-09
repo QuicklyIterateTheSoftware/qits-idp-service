@@ -145,6 +145,10 @@ public class SpaOAuthTest {
             "https://evil" + DOMAIN + "/auth/callback",
             // Deeper than the anchor's grammar.
             "https://a.projects.dev.qits." + DOMAIN + "/auth/callback",
+            // qits-3523: qits-public serves the public internet and may be hostile.
+            "https://public.qits." + DOMAIN + "/auth/callback",
+            "https://PUBLIC.qits." + DOMAIN + "/auth/callback",
+            "https://x.public.qits." + DOMAIN + "/auth/callback",
             // Not https.
             "http://qits." + DOMAIN + "/auth/callback",
             // Any explicit port, the default one included.

@@ -87,6 +87,7 @@ public class BrowserSso {
   private Set<String> wildcardHosts;
   private String cookieDomain;
   private String landing;
+  private String publicHost;
 
   @PostConstruct
   void validate() {
@@ -124,6 +125,8 @@ public class BrowserSso {
     }
     hosts = Set.of(domainAuthority);
     wildcardHosts = Set.of(domainAuthority);
+    String bareDomain = domainAuthority.indexOf(':') < 0 ? domainAuthority : domainAuthority.substring(0, domainAuthority.indexOf(':'));
+    publicHost = PlatformDomain.publicHost(bareDomain);
     String canonicalAuthority = authority(canonical.getAuthority());
     // Cannot fail on a well-formed pair — the canonical origin is a name under the platform's own
     // domain — so it firing means the domain or the derivation is wrong, which is precisely when
@@ -197,7 +200,8 @@ public class BrowserSso {
   }
 
   /**
-   * Whether the allow-list names this authority, by an exact entry or a wildcard one.
+   * Whether the allow-list names this authority, by an exact entry or a wildcard one. qits-public's
+   * host and every name under it are never named ({@link #isPublicHost}).
    *
    * <p>A wildcard entry admits <b>up to three</b> labels in front of its authority, which is the
    * whole of the platform's hostname grammar,
@@ -220,6 +224,9 @@ public class BrowserSso {
    * have been an open door at one label; the derivation cannot produce one.
    */
   boolean allows(String authority) {
+    if (isPublicHost(authority)) {
+      return false;
+    }
     if (hosts.contains(authority)) {
       return true;
     }
@@ -243,6 +250,23 @@ public class BrowserSso {
       }
     }
     return false;
+  }
+
+  /**
+   * Whether this authority is qits-public's host or a name under it (qits-3523). qits-public serves
+   * the public internet and may be hostile: no login returns there and no code is sent there,
+   * whatever the wildcard above admits.
+   */
+  boolean isPublicHost(String authority) {
+    String host = authority.toLowerCase(Locale.ROOT);
+    int colon = host.lastIndexOf(':');
+    if (colon >= 0 && host.indexOf(']') < 0) {
+      host = host.substring(0, colon);
+    }
+    if (host.endsWith(".")) {
+      host = host.substring(0, host.length() - 1);
+    }
+    return host.equals(publicHost) || host.endsWith("." + publicHost);
   }
 
   static String path(String raw) {
