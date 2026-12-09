@@ -3,7 +3,6 @@ package eu.wohlben.qits.idp.api;
 import eu.wohlben.qits.idp.control.Users;
 import eu.wohlben.qits.idp.error.OAuthException;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.CookieParam;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
@@ -36,6 +35,8 @@ import org.jboss.resteasy.reactive.RestResponse;
 @Produces(MediaType.APPLICATION_JSON)
 public class IdpUsersController {
 
+  @Inject BrowserSession browserSession;
+
   private static final Logger LOG = Logger.getLogger(IdpUsersController.class);
 
   /** One account. {@code createdAt} is an ISO-8601 instant, like every instant this service answers. */
@@ -49,8 +50,8 @@ public class IdpUsersController {
   @GET
   @Operation(operationId = "listUsers")
   public RestResponse<List<UserView>> list(
-      @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization,
-      @CookieParam(SessionCookie.NAME) String sessionToken) {
+      @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization) {
+    String sessionToken = browserSession.token();
     caller.require(authorization, sessionToken, "a commissioned client may not list users");
     List<UserView> answer =
         users.list().stream()
@@ -74,8 +75,8 @@ public class IdpUsersController {
   @Operation(operationId = "deleteUser")
   public RestResponse<Void> delete(
       @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization,
-      @CookieParam(SessionCookie.NAME) String sessionToken,
       @PathParam("username") String username) {
+    String sessionToken = browserSession.token();
     AdminCaller.Admin admin =
         caller.require(authorization, sessionToken, "a commissioned client may not delete users");
     Users.Account target =

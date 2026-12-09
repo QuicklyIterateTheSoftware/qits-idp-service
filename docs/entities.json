@@ -76,7 +76,7 @@
           "type" : "eu.wohlben.qits.idp.api.IdpRememberedDevicesController$RememberedDevice",
           "kind" : "via",
           "via" : "eu.wohlben.qits.idp.control.Devices$Device",
-          "site" : "IdpRememberedDevicesController.list(String, String)"
+          "site" : "IdpRememberedDevicesController.list(String)"
         },
         {
           "type" : "eu.wohlben.qits.idp.api.SessionView",
@@ -290,13 +290,13 @@
           "type" : "eu.wohlben.qits.idp.api.IdpRegisterTokensController$MintResponse",
           "kind" : "via",
           "via" : "eu.wohlben.qits.idp.control.RegisterTokens$Minted",
-          "site" : "IdpRegisterTokensController.mint(String, String)"
+          "site" : "IdpRegisterTokensController.mint(String)"
         },
         {
           "type" : "eu.wohlben.qits.idp.api.RegisteredView",
           "kind" : "via",
           "via" : "eu.wohlben.qits.idp.control.Sessions$Opened",
-          "site" : "IdpAuthController.register(RoutingContext, String, RegisterRequest)"
+          "site" : "IdpAuthController.register(RoutingContext, RegisterRequest)"
         },
         {
           "type" : "eu.wohlben.qits.idp.api.SessionView",
@@ -562,13 +562,13 @@
           "type" : "eu.wohlben.qits.idp.api.IdpWorkstationController$Device",
           "kind" : "via",
           "via" : "eu.wohlben.qits.idp.control.Sessions$Live",
-          "site" : "IdpWorkstationController.devices(String)"
+          "site" : "IdpWorkstationController.devices()"
         },
         {
           "type" : "eu.wohlben.qits.idp.api.RegisteredView",
           "kind" : "via",
           "via" : "eu.wohlben.qits.idp.control.Sessions$Live",
-          "site" : "IdpAuthController.register(RoutingContext, String, RegisterRequest)"
+          "site" : "IdpAuthController.register(RoutingContext, RegisterRequest)"
         },
         {
           "type" : "eu.wohlben.qits.idp.api.SessionView",
@@ -896,25 +896,25 @@
           "type" : "eu.wohlben.qits.idp.api.IdpUserSubjectsController$SubjectView",
           "kind" : "via",
           "via" : "eu.wohlben.qits.idp.control.Users$Subject",
-          "site" : "IdpUserSubjectsController.list(String, String)"
+          "site" : "IdpUserSubjectsController.list(String)"
         },
         {
           "type" : "eu.wohlben.qits.idp.api.IdpUsersController$UserView",
           "kind" : "via",
           "via" : "eu.wohlben.qits.idp.control.Users$Summary",
-          "site" : "IdpUsersController.list(String, String)"
+          "site" : "IdpUsersController.list(String)"
         },
         {
           "type" : "eu.wohlben.qits.idp.api.IdpWorkstationController$Device",
           "kind" : "via",
           "via" : "eu.wohlben.qits.idp.control.Sessions$Live",
-          "site" : "IdpWorkstationController.devices(String)"
+          "site" : "IdpWorkstationController.devices()"
         },
         {
           "type" : "eu.wohlben.qits.idp.api.RegisteredView",
           "kind" : "via",
           "via" : "eu.wohlben.qits.idp.control.Sessions$Live",
-          "site" : "IdpAuthController.register(RoutingContext, String, RegisterRequest)"
+          "site" : "IdpAuthController.register(RoutingContext, RegisterRequest)"
         },
         {
           "type" : "eu.wohlben.qits.idp.api.SessionView",
@@ -1114,7 +1114,7 @@
           "type" : "eu.wohlben.qits.idp.api.IdpUsersController$UserView",
           "kind" : "via",
           "via" : "eu.wohlben.qits.idp.control.Users$Summary",
-          "site" : "IdpUsersController.list(String, String)"
+          "site" : "IdpUsersController.list(String)"
         },
         {
           "type" : "eu.wohlben.qits.idp.api.SessionView",
@@ -1262,7 +1262,7 @@
           "type" : "eu.wohlben.qits.idp.api.IdpPasskeysController$Passkey",
           "kind" : "via",
           "via" : "eu.wohlben.qits.idp.control.Users$Passkey",
-          "site" : "IdpPasskeysController.list(String, String)"
+          "site" : "IdpPasskeysController.list(String)"
         },
         {
           "type" : "eu.wohlben.qits.idp.control.Users$Passkey",
@@ -1294,7 +1294,7 @@
           "type" : "eu.wohlben.qits.idp.api.IdpWorkstationController$Device",
           "kind" : "via",
           "via" : "eu.wohlben.qits.idp.control.WorkstationCredentials$Workstation",
-          "site" : "IdpWorkstationController.devices(String)"
+          "site" : "IdpWorkstationController.devices()"
         },
         {
           "type" : "eu.wohlben.qits.idp.control.TokenService$IssuedToken",

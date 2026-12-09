@@ -3,7 +3,6 @@ package eu.wohlben.qits.idp.api;
 import eu.wohlben.qits.idp.control.RegisterTokens;
 import eu.wohlben.qits.idp.control.RegisterTokens.Minted;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.CookieParam;
 import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -40,6 +39,8 @@ import org.jboss.resteasy.reactive.RestResponse;
 @Produces(MediaType.APPLICATION_JSON)
 public class IdpRegisterTokensController {
 
+  @Inject BrowserSession browserSession;
+
   /**
    * The answer to a mint. <b>The token is in this response and nowhere else</b> — the row holds a
    * {@code sha-256:} fingerprint — so a caller that loses it mints another and leaves the first
@@ -69,8 +70,8 @@ public class IdpRegisterTokensController {
   @POST
   @Operation(operationId = "mintRegisterToken")
   public RestResponse<MintResponse> mint(
-      @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization,
-      @CookieParam(SessionCookie.NAME) String sessionToken) {
+      @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization) {
+    String sessionToken = browserSession.token();
     AdminCaller.Admin admin =
         caller.require(
             authorization, sessionToken, "a commissioned client may not mint register tokens");

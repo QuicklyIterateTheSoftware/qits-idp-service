@@ -77,6 +77,12 @@ class DirectIngressTest {
     assertEquals(HOST, config.getValue("qits.ingress.hosts", String.class));
   }
 
+  /** These calls are a script's, not a page's: no default page Origin (PlatformPageOrigin). */
+  @org.junit.jupiter.api.BeforeEach
+  void asAScript() {
+    eu.wohlben.qits.idp.support.PlatformPageOrigin.without();
+  }
+
   @Test
   void thePlainPortAnswersAsBefore() {
     IdpSurface.answersAsBehindTheEdge(() -> given());
