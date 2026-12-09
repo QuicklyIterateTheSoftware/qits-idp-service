@@ -263,4 +263,18 @@ USER 1001
 
 # Quarkus binds 127.0.0.1 outside dev mode, which inside a container means nothing can reach it —
 # not the gateway, not a peer on qits-net.
-ENTRYPOINT ["/work/qits-idp", "-Dquarkus.http.host=0.0.0.0"]
+#
+# THE MEMORY BUDGET (qits-3591, same cause as qits-3599). Left alone, the native image takes 80% of
+# the container limit (`memory:` in .config/qits/deployments.yml, 256m) as its maximum heap, about
+# 205 MiB, and SubstrateVM collects the old generation only when it nears that maximum, so the old
+# generation fills with promoted garbage up to the cap. Since the service terminates TLS itself
+# (qits-3260, mostly HTTP/2 since qits-3289), netty also needs off-heap buffers, and heap + off-heap
+# + image went past 256m: `OutOfMemoryError: Garbage-collected heap size exceeded`. So, at 256m:
+#   - the heap is capped at half the limit, 128 MiB, so complete collections run long before the
+#     container nears it (the live set is a few tens of MiB);
+#   - direct memory is capped at 64 MiB, for the JDK (MaxDirectMemorySize) and for netty's own
+#     accounting (io.netty.maxDirectMemory, which also sizes netty's arena count from it). A request
+#     that would exceed it fails with OutOfDirectMemoryError instead of the kernel killing the task;
+#   - the remaining 64 MiB holds the image, thread stacks and native allocations.
+# Raising `memory:` keeps the heap at half; raise the direct cap with it (qits-events: 128m at 512m).
+ENTRYPOINT ["/work/qits-idp", "-XX:MaximumHeapSizePercent=50", "-XX:MaxDirectMemorySize=64m", "-Dio.netty.maxDirectMemory=67108864", "-Dquarkus.http.host=0.0.0.0"]
