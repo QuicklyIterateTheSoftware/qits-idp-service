@@ -302,10 +302,10 @@ public class ProviderStates {
   static final String PASSWORD = "contract-password";
 
   /**
-   * A platform host the browser-SSO allow-list admits with no domain stated: the derived {@code
-   * *.localhost:8080} wildcard ({@code application.properties}).
+   * A private application host the return-host rule admits with no domain stated: {@code
+   * <app>.qits.localhost:8080} (qits-3523; an env label is no longer admitted).
    */
-  static final String RETURN_HOST = "ci.dev.qits.localhost:8080";
+  static final String RETURN_HOST = "ci.qits.localhost:8080";
 
   /** The path a browser returns to; nothing in it needs URL-encoding in a query. */
   static final String RETURN_PATH = "/ci/runs";

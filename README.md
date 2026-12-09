@@ -602,7 +602,7 @@ else:
 | the session cookie's parent | `<domain>` | host-only |
 | `quarkus.webauthn.relying-party.id` | `<domain>` | `localhost` |
 | `quarkus.webauthn.origins` | the canonical origin | `http://localhost:8080` |
-| the return-host allow-list | `<domain>` and `*.<domain>` | `localhost:8080` and `*.localhost:8080` |
+| the return-host rule (also the `qits-spa` callback host) | `qits.<domain>` and `<app>.qits.<domain>`, never `public` | `localhost:8080`, `qits.localhost:8080`, `<app>.qits.localhost:8080` |
 
 `idp` is this repository's `host:` in `.config/qits/deployments.yml` and `qits` is the platform's own
 project slug, which is env-less — so the origin is the platform's hostname grammar applied to this

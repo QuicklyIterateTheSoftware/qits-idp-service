@@ -9,7 +9,6 @@ import java.net.URI;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.Set;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
@@ -22,16 +21,6 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
  */
 @ApplicationScoped
 public class BrowserSso {
-
-  /**
-   * How many labels a wildcard entry admits in front of its authority.
-   *
-   * <p>Three, because the platform's hostname grammar is
-   * <code>&lt;app&gt;[.&lt;env&gt;].&lt;project&gt;.&lt;domain&gt;</code> read right to left, so
-   * three labels in front of the domain is the deepest legal name there is. The bound is the
-   * grammar's own depth rather than a number picked to fit today's hosts.
-   */
-  private static final int WILDCARD_LABELS = 3;
 
   @ConfigMapping(prefix = "qits.idp.browser-sso")
   interface Config {
@@ -46,19 +35,8 @@ public class BrowserSso {
      * leave pointing at an address the estate has since renamed — which is what the three deleted
      * ones did.
      *
-     * <p>The allow-list is <em>derived</em> too: it is the exact authority
-     * <code>&lt;domain&gt;</code> plus the one wildcard <code>*.&lt;domain&gt;</code>, which admits
-     * up to three labels in front. That is every name the hostname grammar
-     * <code>&lt;app&gt;[.&lt;env&gt;].&lt;project&gt;.&lt;domain&gt;</code> can produce —
-     * <code>qits.&lt;domain&gt;</code>, <code>projects.qits.&lt;domain&gt;</code>,
-     * <code>dev.qits.&lt;domain&gt;</code> and
-     * <code>projects.dev.qits.&lt;domain&gt;</code> — for every project and every environment,
-     * without this service knowing one project or one environment name.
-     *
-     * <p>The port is part of an authority, so the canonical origin's port (where it has one) is
-     * appended to the derived entries: locally the domain is <code>localhost</code> and the list
-     * is <code>localhost:8080</code> and <code>*.localhost:8080</code>, which allows
-     * <code>ci.dev.qits.localhost:8080</code> and refuses <code>ci.dev.qits.localhost:9090</code>.
+     * <p>The return-host rule is <em>derived</em> too: a private application host, {@code
+     * qits.<domain>} or {@code <app>.qits.<domain>} (qits-3523). See {@link #allows}.
      */
     @WithDefault(PlatformDomain.LOCAL)
     String domain();
@@ -83,11 +61,12 @@ public class BrowserSso {
   Optional<List<String>> webAuthnOrigins;
 
   private URI canonical;
-  private Set<String> hosts;
-  private Set<String> wildcardHosts;
+  /** {@code qits.<domain>}, with the canonical port locally. */
+  private String door;
+  /** {@code ":8080"} locally, empty on a public installation. */
+  private String port;
   private String cookieDomain;
   private String landing;
-  private String publicHost;
 
   @PostConstruct
   void validate() {
@@ -111,22 +90,16 @@ public class BrowserSso {
               + canonical
               + ", is not an http(s) origin with no path, query, or fragment");
     }
-    // The allow-list, derived from the stated domain and nothing else. Two entries: the domain
-    // itself, and the wildcard over it, which WILDCARD_LABELS bounds at the grammar's own depth.
-    // The port belongs to an authority, so a canonical origin that carries one lends it to both.
-    String ported =
-        stated.indexOf(':') < 0 && canonical.getPort() >= 0
-            ? stated + ":" + canonical.getPort()
-            : stated;
-    String domainAuthority = authority(ported);
-    if (domainAuthority == null) {
+    // The return-host rule, derived from the stated domain and nothing else. The port belongs to
+    // an authority, so a canonical origin that carries one (locally) lends it to the door.
+    port = canonical.getPort() >= 0 ? ":" + canonical.getPort() : "";
+    String domainAuthority = authority(stated + port);
+    if (domainAuthority == null || stated.indexOf(':') >= 0) {
       throw new IllegalStateException(
           "qits.idp.browser-sso.domain must be the platform's domain, as QITS_DOMAIN states it");
     }
-    hosts = Set.of(domainAuthority);
-    wildcardHosts = Set.of(domainAuthority);
-    String bareDomain = domainAuthority.indexOf(':') < 0 ? domainAuthority : domainAuthority.substring(0, domainAuthority.indexOf(':'));
-    publicHost = PlatformDomain.publicHost(bareDomain);
+    String bareDomain = domainAuthority.substring(0, domainAuthority.length() - port.length());
+    door = PlatformDomain.PROJECT + "." + bareDomain;
     String canonicalAuthority = authority(canonical.getAuthority());
     // Cannot fail on a well-formed pair — the canonical origin is a name under the platform's own
     // domain — so it firing means the domain or the derivation is wrong, which is precisely when
@@ -150,16 +123,10 @@ public class BrowserSso {
               + origins);
     }
     cookieDomain = domain(PlatformDomain.cookieDomain(stated));
-    // Where a visitor with no valid destination lands. The canonical origin stopped being the
-    // platform's front door when the login moved onto its own host, so falling back to it would
-    // strand a targetless login on the IdP's own SPA. The cookie parent domain is the platform's
-    // apex by construction — the same installation fact, stated once — and the edge forwards its
-    // `/` to the landing application. It only qualifies when the derived list names it (a public
-    // installation's cookie parent IS the stated domain, so the exact entry is it; the local
-    // platform is host-only and names no parent at all), and the canonical origin stays the answer
-    // everywhere else.
-    String parent = authority(cookieDomain);
-    landing = parent != null && allows(parent) ? parent : canonicalAuthority;
+    // Where a visitor with no valid destination lands: the door, qits.<domain>, which serves the
+    // landing application (qits-3523). Not the apex: the apex is no private application host, and
+    // its edge door only redirects onwards. Locally the canonical origin, where everything runs.
+    landing = port.isEmpty() && allows(door) ? door : canonicalAuthority;
   }
 
   /**
@@ -200,73 +167,40 @@ public class BrowserSso {
   }
 
   /**
-   * Whether the allow-list names this authority, by an exact entry or a wildcard one. qits-public's
-   * host and every name under it are never named ({@link #isPublicHost}).
+   * Whether this authority is a PRIVATE APPLICATION HOST, the only kind a login may return to or an
+   * SPA authorization code may be sent to (qits-3523).
    *
-   * <p>A wildcard entry admits <b>up to three</b> labels in front of its authority, which is the
-   * whole of the platform's hostname grammar,
-   * <code>&lt;app&gt;[.&lt;env&gt;].&lt;project&gt;.&lt;domain&gt;</code>:
-   * <code>qits.&lt;domain&gt;</code> (one), <code>projects.qits.&lt;domain&gt;</code> and
-   * <code>dev.qits.&lt;domain&gt;</code> (two), <code>projects.dev.qits.&lt;domain&gt;</code>
-   * (three). A fourth label is not a name the grammar can produce, so it is refused. The bound
-   * stays a number rather than becoming a plain suffix match, so the rule remains something a
-   * reader can check by counting dots.
-   *
-   * <p><b>Why the extra labels are safe.</b> The single wildcard entry this installation carries is
-   * derived from the platform's own domain — {@code qits.idp.browser-sso.domain}, the bootstrap's
-   * {@code QITS_DOMAIN} — and the platform's DNS zone points <code>*</code>, <code>*.*</code> and
-   * <code>*.*.*</code> at the platform's own edge, where a name no vhost claims answers 404. So
-   * every authority an extra label can add resolves to this platform and to nothing else: the
-   * widening is across platform-served names, not towards a foreign host, and it opens no redirect.
-   * What keeps that true is the anchor, not the label count — the entry's parent authority is a
-   * suffix match, so an extra label can only ever reach deeper <em>under</em> a name the one-label
-   * rule already admitted. An entry whose parent is not the platform's own domain would already
-   * have been an open door at one label; the derivation cannot produce one.
+   * <p>Exactly {@code qits.<domain>} (the door) or {@code <app>.qits.<domain>} with one label that
+   * is not {@link PlatformDomain#PUBLIC_LABEL}. Nothing else under the domain: not the apex, not
+   * {@code node.<domain>}, not a deeper name, not another project. The apex and {@code node} resolve
+   * to the node's public address, where qits-public answers with a valid certificate, so admitting
+   * them sent codes to a public claimant. The authority is compared as {@link #authority} gives it
+   * (lower case, userinfo refused); a trailing dot or a port does not match. Locally the canonical
+   * port is required and the canonical authority, {@code localhost:8080}, is admitted too.
    */
   boolean allows(String authority) {
-    if (isPublicHost(authority)) {
+    if (authority == null) {
       return false;
     }
-    if (hosts.contains(authority)) {
+    if (!port.isEmpty() && authority.equals(canonicalAuthority())) {
       return true;
     }
-    for (String parent : wildcardHosts) {
-      int label = authority.length() - parent.length() - 1;
-      // The dot in front of the parent authority. The port is part of both, so a different port
-      // simply does not end with the parent.
-      if (label <= 0 || authority.charAt(label) != '.' || !authority.endsWith(parent)) {
-        continue;
-      }
-      // Then count the dots in what is left, refusing an empty label either side of one.
-      int labels = 1;
-      int dot = authority.lastIndexOf('.', label - 1);
-      while (dot > 0 && dot < label - 1 && labels < WILDCARD_LABELS) {
-        labels++;
-        label = dot;
-        dot = authority.lastIndexOf('.', label - 1);
-      }
-      if (dot < 0) {
-        return true;
-      }
+    if (!authority.endsWith(port)) {
+      return false;
     }
-    return false;
-  }
-
-  /**
-   * Whether this authority is qits-public's host or a name under it (qits-3523). qits-public serves
-   * the public internet and may be hostile: no login returns there and no code is sent there,
-   * whatever the wildcard above admits.
-   */
-  boolean isPublicHost(String authority) {
-    String host = authority.toLowerCase(Locale.ROOT);
-    int colon = host.lastIndexOf(':');
-    if (colon >= 0 && host.indexOf(']') < 0) {
-      host = host.substring(0, colon);
+    String host = authority.substring(0, authority.length() - port.length());
+    if (host.indexOf(':') >= 0 || host.indexOf('[') >= 0) {
+      return false;
     }
-    if (host.endsWith(".")) {
-      host = host.substring(0, host.length() - 1);
+    if (host.equals(door)) {
+      return true;
     }
-    return host.equals(publicHost) || host.endsWith("." + publicHost);
+    if (!host.endsWith("." + door)) {
+      return false;
+    }
+    String app = host.substring(0, host.length() - door.length() - 1);
+    return !app.equals(PlatformDomain.PUBLIC_LABEL)
+        && app.matches("[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?");
   }
 
   static String path(String raw) {

@@ -6,7 +6,7 @@
       "name": "a browser returning to a platform host",
       "slug": "a-browser-returning-to-a-platform-host",
       "params": {
-        "returnHost": "ci.dev.qits.localhost:8080",
+        "returnHost": "ci.qits.localhost:8080",
         "returnPath": "/ci/runs"
       },
       "dependsOn": [],

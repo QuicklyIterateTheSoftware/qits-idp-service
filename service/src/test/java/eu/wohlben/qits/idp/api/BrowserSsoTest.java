@@ -65,65 +65,54 @@ public class BrowserSsoTest {
     assertNull(sso.cookieDomain());
   }
 
+  /** qits-3523: a login returns, and an SPA code goes, only to a private application host. */
   @Test
-  public void theDerivedWildcardAllowsUpToThreeExtraLabels() {
-    // One domain. The list is <domain> and *.<domain>, and nothing else.
+  public void onlyTheDoorAndOneLabelUnderItArePrivateApplicationHosts() {
     BrowserSso sso = sso("wohlben.eu");
-
-    // One label: an application on the platform's own domain.
-    assertEquals("https://qits.wohlben.eu/", sso.returnLocation("qits.wohlben.eu", "/"));
-    // Two: an application of a project, <app>.<project>.<domain>. This is the live bug — the
-    // accreted list did not carry it, and a completed sign-in bounced back to the front door.
+    for (String host :
+        List.of("qits.wohlben.eu", "projects.qits.wohlben.eu", "idp.qits.wohlben.eu",
+            "PROJECTS.Qits.wohlben.EU", "publicx.qits.wohlben.eu")) {
+      assertTrue(sso.allows(BrowserSso.authority(host)), host);
+    }
     assertEquals(
         "https://projects.qits.wohlben.eu/edit",
         sso.returnLocation("projects.qits.wohlben.eu", "/edit"));
-    // Two the other way round, <env>.<project>.<domain>.
-    assertEquals("https://dev.qits.wohlben.eu/", sso.returnLocation("dev.qits.wohlben.eu", "/"));
-    // Three, the grammar's full depth: <app>.<env>.<project>.<domain>.
-    assertEquals(
-        "https://projects.dev.qits.wohlben.eu/",
-        sso.returnLocation("projects.dev.qits.wohlben.eu", "/"));
-    // Four is not a name the grammar can produce, so it falls back to the front door; only the
-    // authority is replaced, the path was safe on its own.
-    assertEquals(
-        "https://wohlben.eu/projects",
-        sso.returnLocation("a.projects.dev.qits.wohlben.eu", "/projects"));
-    // The exact entry names the domain itself, which the wildcard does not.
-    assertEquals("https://wohlben.eu/", sso.returnLocation("wohlben.eu", "/"));
-    // And the idp's own derived host is on the list, which startup insists on.
-    assertEquals("https://idp.qits.wohlben.eu/", sso.returnLocation("idp.qits.wohlben.eu", "/"));
   }
 
   @Test
-  public void aDifferentDomainIsRefusedHoweverItIsSpelled() {
-    BrowserSso sso = sso("wohlben.eu");
-
-    assertEquals("https://wohlben.eu/", sso.returnLocation("evil.example", "/"));
-    // A foreign host that merely ends in the same labels is a different authority.
-    assertEquals("https://wohlben.eu/", sso.returnLocation("wohlben.eu.example", "/"));
-    assertEquals("https://wohlben.eu/", sso.returnLocation("qits.wohlben.eu.example", "/"));
-    // And a name that merely ends in the same characters without a label boundary.
-    assertEquals("https://wohlben.eu/", sso.returnLocation("evilwohlben.eu", "/"));
-    // Still no open redirect through the path either.
-    assertEquals("https://wohlben.eu/", sso.returnLocation("evil.example", "//evil.example"));
-  }
-
-  /** qits-3523: qits-public's host may be hostile; no login lands there, however it is spelled. */
-  @Test
-  public void thePublicHostIsNeverAReturnHost() {
+  public void everyOtherNameFallsBackToTheDoor() {
     BrowserSso sso = sso("wohlben.eu");
     for (String host :
         List.of(
+            // The apex and node.<domain> resolve to the node's public address, where qits-public
+            // answers with a valid certificate.
+            "wohlben.eu",
+            "node.wohlben.eu",
+            "x.node.wohlben.eu",
+            // qits-public itself, however it is spelled.
             "public.qits.wohlben.eu",
             "PUBLIC.Qits.WOHLBEN.eu",
-            "public.qits.wohlben.eu:443",
             "x.public.qits.wohlben.eu",
-            "a.b.public.qits.wohlben.eu")) {
-      assertFalse(sso.allows(BrowserSso.authority(host)), host);
-      assertEquals("https://wohlben.eu/x", sso.returnLocation(host, "/x"), host);
+            "a.b.public.qits.wohlben.eu",
+            // Deeper names, other projects, environments.
+            "projects.dev.qits.wohlben.eu",
+            "ci.acme.wohlben.eu",
+            "acme.wohlben.eu",
+            // A port, a trailing dot, an empty label.
+            "projects.qits.wohlben.eu:8443",
+            "qits.wohlben.eu:443",
+            "projects.qits.wohlben.eu.",
+            ".qits.wohlben.eu",
+            // Foreign names.
+            "qits.wohlben.eu.evil.tld",
+            "wohlben.eu.example",
+            "evilqits.wohlben.eu",
+            "evil.example")) {
+      String authority = BrowserSso.authority(host);
+      assertFalse(authority != null && sso.allows(authority), host);
+      assertEquals("https://qits.wohlben.eu/x", sso.returnLocation(host, "/x"), host);
     }
-    assertTrue(sso.allows("publicx.qits.wohlben.eu"), "only the label itself");
-    assertFalse(sso("localhost").allows("public.qits.localhost:8080"));
+    assertEquals("https://qits.wohlben.eu/", sso.returnLocation("evil.example", "//evil.example"));
   }
 
   @Test
@@ -135,34 +124,33 @@ public class BrowserSsoTest {
   }
 
   @Test
-  public void theDerivedEntriesCarryTheCanonicalOriginsPort() {
-    // The shipped local story: the domain is `localhost` and the canonical origin lends :8080.
+  public void locallyTheCanonicalPortIsRequired() {
     BrowserSso sso = sso("localhost");
 
     assertEquals("http://localhost:8080/", sso.returnLocation("localhost:8080", "/"));
     assertEquals("http://qits.localhost:8080/", sso.returnLocation("qits.localhost:8080", "/"));
     assertEquals(
-        "http://projects.dev.qits.localhost:8080/",
-        sso.returnLocation("projects.dev.qits.localhost:8080", "/"));
-    // The port is part of the authority, so a mismatched or missing one is a different host, at
-    // every depth.
-    assertEquals("http://localhost:8080/", sso.returnLocation("qits.localhost:9090", "/"));
-    assertEquals("http://localhost:8080/", sso.returnLocation("qits.localhost", "/"));
-    assertEquals("http://localhost:8080/", sso.returnLocation("localhost", "/"));
-    assertEquals(
-        "http://localhost:8080/", sso.returnLocation("projects.dev.qits.localhost:9090", "/"));
+        "http://projects.qits.localhost:8080/",
+        sso.returnLocation("projects.qits.localhost:8080", "/"));
+    for (String host :
+        List.of(
+            "qits.localhost:9090",
+            "qits.localhost",
+            "localhost",
+            "projects.dev.qits.localhost:8080",
+            "public.qits.localhost:8080",
+            "node.localhost:8080")) {
+      assertEquals("http://localhost:8080/", sso.returnLocation(host, "/"), host);
+    }
   }
 
   @Test
-  public void aTargetlessLoginLandsAtTheDerivedCookieParentRatherThanTheIdpItself() {
-    // The public shape: canonical is idp.qits.<domain>, the cookie parent is the domain, and the
-    // domain is the derived list's exact entry — all three out of the same value.
+  public void aTargetlessLoginLandsAtTheDoor() {
+    // The door, qits.<domain>, serves the landing application. Not the apex: the rule refuses it,
+    // and its edge door only redirects onwards.
     BrowserSso sso = sso("wohlben.eu");
-
-    // No target at all — a typed login address — goes to the platform's front door, not the IdP.
-    assertEquals("https://wohlben.eu/", sso.returnLocation(null, null));
-    // A refused host falls back the same way.
-    assertEquals("https://wohlben.eu/projects", sso.returnLocation("evil.example", "/projects"));
+    assertEquals("https://qits.wohlben.eu/", sso.returnLocation(null, null));
+    assertTrue(sso.allows("qits.wohlben.eu"), "the landing passes the rule itself");
   }
 
   @Test

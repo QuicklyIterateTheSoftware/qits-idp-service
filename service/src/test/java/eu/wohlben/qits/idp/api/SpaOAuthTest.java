@@ -121,10 +121,8 @@ public class SpaOAuthTest {
     Sessions.Opened session = signedInSession();
     for (String callback :
         List.of(
-            "https://" + DOMAIN + "/auth/callback",
             "https://qits." + DOMAIN + "/auth/callback",
             "https://projects.qits." + DOMAIN + "/auth/callback",
-            "https://projects.dev.qits." + DOMAIN + "/auth/callback",
             "https://idp.qits." + DOMAIN + "/auth/callback")) {
       Response approved = authorize(session.token(), CLIENT, callback, challenge(VERIFIER), "S256");
       approved.then().statusCode(303);
@@ -145,6 +143,15 @@ public class SpaOAuthTest {
             "https://evil" + DOMAIN + "/auth/callback",
             // Deeper than the anchor's grammar.
             "https://a.projects.dev.qits." + DOMAIN + "/auth/callback",
+            // qits-3523: only private application hosts. The apex and node.<domain> resolve to
+            // the node's public address, where qits-public answers with a valid certificate.
+            "https://" + DOMAIN + "/auth/callback",
+            "https://node." + DOMAIN + "/auth/callback",
+            "https://x.node." + DOMAIN + "/auth/callback",
+            "https://projects.dev.qits." + DOMAIN + "/auth/callback",
+            "https://ci.acme." + DOMAIN + "/auth/callback",
+            "https://qits." + DOMAIN + ".evil.tld/auth/callback",
+            "https://projects.qits." + DOMAIN + ":8443/auth/callback",
             // qits-3523: qits-public serves the public internet and may be hostile.
             "https://public.qits." + DOMAIN + "/auth/callback",
             "https://PUBLIC.qits." + DOMAIN + "/auth/callback",
