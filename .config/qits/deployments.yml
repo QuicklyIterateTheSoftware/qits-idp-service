@@ -16,8 +16,8 @@ application: qits-idp
 # This is a redirect destination and token/JWKS surface, not a left-navigation destination.
 routes: /idp
 
-# THE LOGIN HOST. The edge sends a browser with no session to the host of whichever deployment
-# owns the login route, so `idp.<domain>` is where /idp/login lives and where WebAuthn runs.
+# THE LOGIN HOST. Each service's own ingress gate (qits-ingress-core) sends a browser with no
+# session to the host of whichever deployment owns the login route, so `idp.<domain>` is where /idp/login lives and where WebAuthn runs.
 # Nothing is served on the environment door itself any more. No navigation-entries: the login
 # page is not a place to go to from the sidebar.
 host: idp
@@ -66,11 +66,11 @@ memory: 256m
 # idp:client — THIS APPLICATION'S OWN SERVICE CLIENT, COMMISSIONED LIKE EVERY OTHER SERVICE'S
 # (epic qits-428). qits-deployments creates `<env>-qits-idp` through this service's own commission
 # API — on the instance already running, as every redeploy does — stores the secret like the
-# database password, and injects QITS_RESOURCE_IDP_CLIENT_ID / _CLIENT_SECRET (and an edge
+# database password, and injects QITS_RESOURCE_IDP_CLIENT_ID / _CLIENT_SECRET (and a
 # QITS_RESOURCE_IDP_URL, which this service deliberately does not read). The `qits` oidc client in
 # application.properties mints its bearer from that pair AT ITSELF, http://localhost:8080/idp, and
-# qits-telemetry-core attaches it to every OTLP export, because the edge in front of
-# qits-observability refuses an anonymous POST. The claim also keeps the client out of
+# qits-telemetry-core attaches it to every OTLP export, because qits-observability's gate
+# refuses an anonymous POST. The claim also keeps the client out of
 # UnclaimedServiceClientCollector's reach, which deletes any service client no deployment claims.
 #
 # postgresql:eventstream:qits_idp_eventstream — THE EVENT BUS'S OUTBOX (qits-1977). Users.delete
@@ -87,7 +87,8 @@ resources: postgresql:db, postgresql:eventstream:qits_idp_eventstream, idp:clien
 # Private (qits-2738): on qits-private alone, reached directly at its own address. The issuer stays
 # https://idp.qits.<domain>/idp: a name, not a route.
 # Callers and how each reaches it:
-# - every private service, lease and the platform host's runner: the resolver edge's VIP;
+# - every private service, lease and the platform host's runner: its own address, resolved through
+#   qits-dns (its VIP);
 # - remote targets, workstations and browsers (sign-in, passkeys): over the tunnel; the CLI on a
 #   workstation through the network-access companion.
 # A device without the tunnel cannot sign in; it joins by hand (network-access README).
@@ -118,6 +119,5 @@ exposure: private
 tls: wildcard
 # DIRECT (qits-3289): callers reach this service directly, at its own address on the private
 # network, through the WireGuard gateway or from the overlay. The edges no longer serve the name.
-# Back to the edge: remove this line and release.
 ingress: direct
 certificate_reload: memory
