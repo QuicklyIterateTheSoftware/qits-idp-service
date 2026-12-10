@@ -107,7 +107,6 @@
              rather than hand-rolling the request, so its name sits in the middle segment.
              ClasspathPactLoader matches by the `_qits-idp-service.json` suffix alone, so the extra
              segment loads exactly like qits-ci-service's two-part one. -->
-        <qits.artifacts-service-pacts-qits-idp-service.version>2026.1207.184103</qits.artifacts-service-pacts-qits-idp-service.version>
         <qits.bootstrap-cli-pacts-qits-idp-service.version>2026.1019.121537</qits.bootstrap-cli-pacts-qits-idp-service.version>
         <qits.ci-service-pacts-qits-idp-service.version>2026.1208.20246</qits.ci-service-pacts-qits-idp-service.version>
         <qits.containers-service-pacts-qits-idp-service.version>2026.1207.223020</qits.containers-service-pacts-qits-idp-service.version>
@@ -201,13 +200,6 @@
 
     <dependencyManagement>
         <dependencies>
-            <dependency>
-                <!-- Test scope at every declaration site: a consumer's pact, verified by
-                     ConsumerPactVerificationTest. -->
-                <groupId>${project.groupId}</groupId>
-                <artifactId>qits-artifacts-service-pacts-qits-idp-service</artifactId>
-                <version>${qits.artifacts-service-pacts-qits-idp-service.version}</version>
-            </dependency>
             <dependency>
                 <!-- Test scope at every declaration site: a consumer's pact, verified by
                      ConsumerPactVerificationTest. -->
