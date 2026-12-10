@@ -112,13 +112,15 @@
         <qits.containers-service-pacts-qits-idp-service.version>2026.1207.223020</qits.containers-service-pacts-qits-idp-service.version>
         <qits.deployments-service-pacts-qits-idp-service.version>2026.1208.35950</qits.deployments-service-pacts-qits-idp-service.version>
         <qits.events-goservice-pacts-qits-idp-service.version>2026.1210.174514</qits.events-goservice-pacts-qits-idp-service.version>
+        <qits.artifacts-service-pacts-qits-idp-service.version>2026.1207.184103</qits.artifacts-service-pacts-qits-idp-service.version>
+        <qits.events-service-pacts-qits-idp-service.version>2026.1207.142244</qits.events-service-pacts-qits-idp-service.version>
         <qits.maintenance-service-pacts-qits-idp-service.version>2026.1208.11131</qits.maintenance-service-pacts-qits-idp-service.version>
         <qits.mirror-service-pacts-qits-idp-service.version>2026.1207.72920</qits.mirror-service-pacts-qits-idp-service.version>
         <qits.observability-service-pacts-qits-idp-service.version>2026.1207.122557</qits.observability-service-pacts-qits-idp-service.version>
         <qits.orchestrator-service-pacts-qits-idp-service.version>2026.1207.203100</qits.orchestrator-service-pacts-qits-idp-service.version>
         <qits.platform-access-monorepo-pacts-qits-idp-service.version>2026.1207.234642</qits.platform-access-monorepo-pacts-qits-idp-service.version>
         <qits.projects-service-pacts-qits-idp-service.version>2026.1208.4254</qits.projects-service-pacts-qits-idp-service.version>
-        <qits.system-runner-daemon-pacts-qits-idp-service.version>2026.1210.5818</qits.system-runner-daemon-pacts-qits-idp-service.version>
+        <qits.system-runner-daemon-pacts-qits-idp-service.version>2026.1210.180953</qits.system-runner-daemon-pacts-qits-idp-service.version>
         <qits.system-service-pacts-qits-idp-service.version>2026.1208.73402</qits.system-service-pacts-qits-idp-service.version>
         <qits.docs-service-pacts-qits-idp-service.version>2026.1208.150817</qits.docs-service-pacts-qits-idp-service.version>
         <qits.network-access-service-pacts-qits-idp-service.version>2026.1207.214611</qits.network-access-service-pacts-qits-idp-service.version>
@@ -137,6 +139,8 @@
         <qits.artifacts-goservice-pacts-qits-idp-service.version>2026.1209.215604</qits.artifacts-goservice-pacts-qits-idp-service.version>
         <qits.edge-service-pacts-qits-idp-service.version>2026.1103.181625</qits.edge-service-pacts-qits-idp-service.version>
         <qits.events-goservice-pacts-qits-idp-service.version>2026.1210.174514</qits.events-goservice-pacts-qits-idp-service.version>
+        <qits.artifacts-service-pacts-qits-idp-service.version>2026.1207.184103</qits.artifacts-service-pacts-qits-idp-service.version>
+        <qits.events-service-pacts-qits-idp-service.version>2026.1207.142244</qits.events-service-pacts-qits-idp-service.version>
         <qits.maven.repository.url>https://registry.qits.wohlben.eu/artifacts/maven/maven</qits.maven.repository.url>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -228,6 +232,20 @@
                 <groupId>${project.groupId}</groupId>
                 <artifactId>qits-events-goservice-pacts-qits-idp-service</artifactId>
                 <version>${qits.events-goservice-pacts-qits-idp-service.version}</version>
+            </dependency>
+            <dependency>
+                <!-- Test scope at every declaration site: a consumer's pact, verified by
+                     ConsumerPactVerificationTest. -->
+                <groupId>${project.groupId}</groupId>
+                <artifactId>qits-artifacts-service-pacts-qits-idp-service</artifactId>
+                <version>${qits.artifacts-service-pacts-qits-idp-service.version}</version>
+            </dependency>
+            <dependency>
+                <!-- Test scope at every declaration site: a consumer's pact, verified by
+                     ConsumerPactVerificationTest. -->
+                <groupId>${project.groupId}</groupId>
+                <artifactId>qits-events-service-pacts-qits-idp-service</artifactId>
+                <version>${qits.events-service-pacts-qits-idp-service.version}</version>
             </dependency>
             <dependency>
                 <!-- Test scope at every declaration site: a consumer's pact, verified by
@@ -411,6 +429,20 @@
                 <groupId>${project.groupId}</groupId>
                 <artifactId>qits-events-goservice-pacts-qits-idp-service</artifactId>
                 <version>${qits.events-goservice-pacts-qits-idp-service.version}</version>
+            </dependency>
+            <dependency>
+                <!-- Test scope at every declaration site: a consumer's pact, verified by
+                     ConsumerPactVerificationTest. -->
+                <groupId>${project.groupId}</groupId>
+                <artifactId>qits-artifacts-service-pacts-qits-idp-service</artifactId>
+                <version>${qits.artifacts-service-pacts-qits-idp-service.version}</version>
+            </dependency>
+            <dependency>
+                <!-- Test scope at every declaration site: a consumer's pact, verified by
+                     ConsumerPactVerificationTest. -->
+                <groupId>${project.groupId}</groupId>
+                <artifactId>qits-events-service-pacts-qits-idp-service</artifactId>
+                <version>${qits.events-service-pacts-qits-idp-service.version}</version>
             </dependency>
             <dependency>
                 <!-- Test scope at every declaration site. -->

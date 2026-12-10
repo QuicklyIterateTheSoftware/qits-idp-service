@@ -241,6 +241,16 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
+            <artifactId>qits-artifacts-service-pacts-qits-idp-service</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>qits-events-service-pacts-qits-idp-service</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
             <artifactId>qits-maintenance-service-pacts-qits-idp-service</artifactId>
             <scope>test</scope>
         </dependency>
@@ -369,6 +379,16 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>qits-events-goservice-pacts-qits-idp-service</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>qits-artifacts-service-pacts-qits-idp-service</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>qits-events-service-pacts-qits-idp-service</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
