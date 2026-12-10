@@ -9,15 +9,14 @@ plus a commission API for the credentials that belong to one dynamic context.
 
 The user half is accounts: an operator registers with a one-time token minted at bootstrap (or by
 an admin, as an invite), logs in with a passkey (WebAuthn) or the password the idp set, and holds an opaque `qits-session` cookie that
-the edge introspects here and turns into the `X-Qits-User` / `X-Qits-User-Id` / `X-Qits-Roles`
-headers services already read. **There is no OAuth dance for the first-party UI** and no session at
-the gateway any more: the edge is the single ingress and terminates the browser session against
-this service. The model, the rollout order and the flags are `user-authentication-plan.md` in the
+each service's own ingress gate (`qits-ingress-core`) introspects here. **There is no OAuth dance for
+the first-party UI** and no session at the gateway: every service checks the browser session against
+this service itself. The model, the rollout order and the flags are `user-authentication-plan.md` in the
 qits superproject.
 
 ## The surface
 
-Everything is served under `/idp`, the segment the gateway routes verbatim.
+Everything is served under `/idp`, on `idp.qits.<domain>`.
 
 | path | what it is |
 |---|---|
@@ -32,7 +31,7 @@ Everything is served under `/idp`, the segment the gateway routes verbatim.
 | `POST /idp/api/tokens` | commission an opaque token for one dynamic context. Basic, a service client holding `qits:system`. |
 | `GET /idp/api/tokens` | the caller's own live tokens, never a value. |
 | `DELETE /idp/api/tokens/{tokenId}` | delete one — the owner, or the token itself as `Bearer qits_tok_…`. |
-| `POST /idp/api/tokens/introspect` | what the edge asks a `qits_tok_` bearer about; answers the token and a short JWT for it. Basic, a service client holding `qits:system`. |
+| `POST /idp/api/tokens/introspect` | what a service's ingress gate asks a `qits_tok_` bearer about; answers the token and a short JWT for it. Basic, a service client holding `qits:system`. |
 | `POST /idp/api/service-clients` | create a database row for a service client id. Basic, a service client holding `qits:system`. |
 | `POST /idp/api/service-clients/{id}/secret` | rotate its secret; the old one stays valid fifteen minutes. |
 | `GET /idp/api/service-clients` / `.../{id}` | the service clients, never a secret. |
@@ -44,7 +43,7 @@ Everything is served under `/idp`, the segment the gateway routes verbatim.
 | `POST /idp/api/auth/resume` | spend the device cookie for a fresh session; rotates it. Anonymous; 401 clears the cookie, except when two arrived (see "The device cookie"). |
 | `POST /idp/api/auth/logout` | revoke the session, forget its remembered device, and clear both cookies. |
 | `POST /idp/api/auth/password` | set or replace the signed-in account's password. |
-| `POST /idp/api/sessions/introspect` | what the edge asks a cookie about. Basic, a service client. |
+| `POST /idp/api/sessions/introspect` | what a service's session gate asks a cookie about. Basic, a service client. |
 | `POST /idp/api/register-tokens` | mint a one-time register token. An admin caller (below). |
 | `GET /idp/api/users` | every account, `[{username, createdAt, roles}]`, sorted by username. An admin caller. |
 | `GET /idp/api/user-subjects` | every account, `[{subject, username}]`, sorted by username; `subject` is the account id, the `sub` of the person's tokens and what a toggles USER rule matches (qits-2725). An admin caller, the delivery desk (`qits:desk-admin`), or a platform service's own `qits:system` bearer, which names people by user name in its events (qits-2999); `qits:agent` and `qits:admin-agent` are 403. |
@@ -75,8 +74,8 @@ same commit.
 **Cache headers (qits-3498).** Quarkus marks every static file `public, immutable, max-age=86400`.
 `api/StaticCacheControl` keeps that only on files with a content hash in the name
 (`main-4RS6EA47.js`); the page and every other file answer `no-cache`, so a browser asks again and
-gets a 304 when nothing changed. It is the edge's `EdgeCacheControl` rule, applied here so the
-answer is the same when a browser reaches idp on its own port. Headers a route sets, such as the
+gets a 304 when nothing changed. It is the rule the retired edge applied (`EdgeCacheControl`); idp
+applies it itself, because a browser reaches idp directly. Headers a route sets, such as the
 OIDC answers, are not touched. Proof: `StaticCacheControlTest`, and `IdpPackagedSurfaceIT` on the
 real client.
 
@@ -437,8 +436,8 @@ commission API.
     curl -s -X DELETE -H "Authorization: Bearer qits_tok_Qm9…" \
       http://qits-idp:8080/idp/api/tokens/5b1c…
 
-    # introspect — what the edge asks; answers the token and a JWT minted for it
-    curl -s -u prod-qits-edge:$SECRET -H 'Content-Type: application/json' \
+    # introspect — what a service's ingress gate asks; answers the token and a JWT minted for it
+    curl -s -u $CLIENT_ID:$SECRET -H 'Content-Type: application/json' \
       -d '{"token":"qits_tok_Qm9…"}' \
       http://qits-idp:8080/idp/api/tokens/introspect
     # 200
@@ -459,7 +458,7 @@ The rules around them:
   owner's listing shows it, until the owner deletes it. It is a backstop for an owner that dies
   before it deletes, not a second way to manage tokens.
 - **The value is `qits_tok_` plus 32 random bytes, base64url**, so a hop recognises a token without
-  asking — the edge sends a `qits_tok_` bearer to introspection and anything else to the JWKS check,
+  asking — a service's ingress gate sends a `qits_tok_` bearer to introspection and anything else to the JWKS check,
   and never the other way round. The row holds a SHA-256 of it; a dump of the store mints nothing.
   The value is returned once and never logged; a caller that lost it deletes and commissions again.
 - **The subject is `tok-<kind>-<context slug>-<random>`**, disjoint from a commissioned client's
@@ -468,7 +467,7 @@ The rules around them:
   `tok-project-agent-<contextId>` verbatim, with `contextId` required to be `<project>-<agent>`
   (`[a-z][a-z0-9-]{0,62}-[a-z][a-z0-9-]{0,31}`, else 400). There is only ever one row for that
   subject: the same owner commissioning again **rotates it in place** — new value, claims, Git refs
-  and `createdAt`, same `tokenId` — so the old value stops introspecting at once (the edge's
+  and `createdAt`, same `tokenId` — so the old value stops introspecting at once (a gate's
   short introspection cache aside); any other owner gets a 409, `subject … is held by another
   commissioner`.
 - **Its roles are `CommissionRoles.forKind(contextKind)`, never the owner's** — the same code map a
@@ -482,8 +481,8 @@ The rules around them:
   itself as `Authorization: Bearer qits_tok_…` and may delete only the id it is. Another owner, a
   live token naming a different id, an unknown id and a malformed id are all the same 404; a bearer
   that is no live token is a 401.
-- **Under idp's own route a token is a bearer like any other** (qits-2725). The edge passes
-  `Authorization` to idp untouched, so an agent's or the desk's `QITS_TOKEN` arrives here as the raw
+- **Under idp's own route a token is a bearer like any other** (qits-2725). Nothing stands in
+  front of idp, so an agent's or the desk's `QITS_TOKEN` arrives here as the raw
   `qits_tok_` value, not as an introspection JWT. Every bearer read (`BearerCaller`) resolves a live
   one exactly as introspection would — same `sub`, same `groups` — and judges its roles: the desk
   reads `GET /idp/api/user-subjects` and `GET /idp/api/service-clients`, a project agent reads the
@@ -496,9 +495,9 @@ The rules around them:
   minted exactly as `/idp/token` would mint one for a commissioned client of that kind — `sub` the
   token's subject, `aud` `["qits-platform"]`, `groups` its kind's roles plus
   `clients/<subject>`, its own `claims`, `context_kind`, `context_id` and `git_refs` — so the service behind the
-  edge verifies an ordinary JWT. That JWT lives `qits.idp.token-introspection-jwt-ttl-seconds` (300
-  by default), which is the upper bound on how long a deleted token keeps working **behind** the
-  edge; at the edge the bound is its own cache, `qits.edge.auth.token-cache-ttl-ms` (15 s).
+  gate verifies an ordinary JWT. That JWT lives `qits.idp.token-introspection-jwt-ttl-seconds` (300
+  by default), which is the upper bound on how long a deleted token keeps working **behind** a
+  service's gate; at the gate the bound is its own cache, `qits.ingress.auth.token-cache-ttl` (15 s).
 
 ## Users
 
@@ -582,9 +581,8 @@ and neither the 404 nor the 409 self-delete publishes anything.
 `Secure` is appended when the request — or `X-Forwarded-Proto` — says https. `Domain=` is the stated
 domain itself, so every host under it receives the cookie; localhost has no parent and leaves it
 host-only. Receiving the cookie is not being trusted: only a private application host is a return
-host, a CORS origin or a page that may write (below). `Path=/` because the cookie is for the **edge**, which
-introspects it on requests to every segment, not for this service. The edge removes this named
-cookie before proxying to machine-only registry, mirror, and git-host vhosts.
+host, a CORS origin or a page that may write (below). `Path=/` because the cookie is for **every service's
+session gate**, which introspects it on any path, not only for this service.
 
 WebAuthn still runs only at the canonical origin, `https://idp.qits.<domain>`. An unauthenticated
 navigation is sent there with a return authority and path; after login or registration the SPA asks
@@ -721,20 +719,21 @@ from — would be worse than not starting.
 
 The value is 256 random bits and nothing else. This store holds a `sha-256:` fingerprint of it, so a
 dump of the idp's database logs nobody in, and the only way to learn anything from a cookie is
-`POST /idp/api/sessions/introspect` — Basic, a service client, the edge's own `{env}-qits-edge`
-credential:
+`POST /idp/api/sessions/introspect` — Basic, a service client: each service's session gate asks with
+its own idp client:
 
-    curl -s -u prod-qits-edge:$SECRET -H 'Content-Type: application/json' \
+    curl -s -u $CLIENT_ID:$SECRET -H 'Content-Type: application/json' \
       -d '{"token":"<cookie value>"}' \
       http://qits-idp:8080/idp/api/sessions/introspect
     # 200 {"userId":"…","username":"alice","roles":["qits:admin"],
     #      "expiresAt":"2026-08-15T05:48:00.427825Z"}
     # 404 for anything not live — unknown, expired or revoked alike
 
-**An opaque cookie rather than a JWT the edge could verify offline** is the trade this service
+**An opaque cookie rather than a JWT a gate could verify offline** is the trade this service
 makes: it costs one cached call per request and it buys revocation, because logout is a row update
-and there is no revocation list to distribute. Revocation therefore lags at the edge by its own
-cache TTL — seconds, configurable there, and stated so nobody files it as a bug.
+and there is no revocation list to distribute. Revocation therefore lags at each service's gate by
+its session cache TTL — `qits.ingress.sessions.cache-ttl`, 30 s by default, and stated so nobody
+files it as a bug.
 
 Sessions expire absolutely, `qits.idp.session-ttl` after they open (PT12H). There is no sliding
 renewal yet.
@@ -783,9 +782,9 @@ nobody meant.
 
 It also declares `idp:client` (epic qits-428): this application's own service client, commissioned
 through its own API like every other application's, whose id and secret the `qits` oidc client
-uses to mint this service's bearer **from itself**, at `http://localhost:8080/idp` — never through
-the edge. qits-telemetry-core attaches that bearer to every OTLP export, because the edge in front
-of qits-observability refuses an anonymous POST.
+uses to mint this service's bearer **from itself**, at `http://localhost:8080/idp` — never over
+the network. qits-telemetry-core attaches that bearer to every OTLP export, because
+qits-observability's own gate refuses an anonymous POST.
 
 The table holds many keys with one active, so rotation is a data change: insert a new `ACTIVE` row,
 retire the old one, and both keep being published until the old one's tokens have expired.
@@ -823,14 +822,13 @@ makes on this service's behalf; regenerate it with `-Dgolden.update=true`.
 
 ## Direct ingress
 
-idp takes TLS on itself with `qits-ingress-core` (qits-3260), so that later it can be reached
-without the edge. It is in its adoption step: the edge still owns `idp.qits.<domain>`.
+idp takes TLS on itself with `qits-ingress-core` (qits-3260) and serves `idp.qits.<domain>` itself.
+No edge sits in front of it.
 
 | `deployments.yml` | What happens |
 | --- | --- |
-| no `tls` key | As before: plain HTTP on 8080. The edge does TLS and CORS. |
-| `tls: wildcard` (now) | The deployer hands over the platform certificate (swarm secrets) and sets `QITS_TLS_CERT_FILE`, `QITS_TLS_KEY_FILE` and `QITS_SERVED_HOSTS`. The library then turns on, at run time: TLS on 443, CORS for private application hosts (with credentials) and loopback pages (without); `api/BrowserOriginGate` removes any other `Origin` first, so this holds with the released library too; 421 for a TLS request to a name other than `idp.qits.<domain>`, and a 5 s shutdown delay. A renewal redeploys the service (`certificate_reload: restart`). Port 8080 is unchanged, and the edge still proxies to it. |
-| `tls: wildcard` and `ingress: direct` | The cutover, a later release: qits-dns points the name at the service. Nothing changes inside the service. |
+| `tls: wildcard` | The deployer hands over the platform certificate from qits-certificates (swarm secrets) and sets `QITS_TLS_CERT_FILE`, `QITS_TLS_KEY_FILE` and `QITS_SERVED_HOSTS`. The library then turns on, at run time: TLS on 443, CORS for private application hosts (with credentials) and loopback pages (without); `api/BrowserOriginGate` removes any other `Origin` first, so this holds with the released library too; 421 for a TLS request to a name other than `idp.qits.<domain>`, and a 5 s shutdown delay. A renewal redeploys the service (`certificate_reload: restart`). Port 8080 is unchanged. |
+| `ingress: direct` | qits-dns points the name at the service. This is the only mode. |
 
 **What idp keeps off, and why.** Only TLS and CORS apply here. `api/IngressGateOff`, a run-time
 config source at ordinal 200, sets `qits.ingress.auth.enabled=false`, so the library's gate,
@@ -920,7 +918,7 @@ qits-1260, but there is no listing of a user's own authenticators or sessions to
 ceremony, so this is a comfort question rather than a blocker.
 
 **An authorization-code flow for third-party apps.** Nothing first-party needs it — the UI is
-first-party and the edge terminates its session — but the issuer core is ready if it ever comes.
+first-party and each service's gate checks its session — but the issuer core is ready if it ever comes.
 Note that `qits-idp-plan.md`'s phase 3 described users arriving as an OAuth dance against this
 service with the session at the gateway; that is superseded by `user-authentication-plan.md`, and
 phase 2 also landed differently from that sketch (no lease TTL, no granting template).

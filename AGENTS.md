@@ -324,7 +324,7 @@ from `PlatformHostname`, the hostname grammar `PlatformDomain` reuses. It is the
 document's `issuer` and every token's `iss`, and it is an IDENTIFIER: nothing dials it. Never add
 a config key or a properties default for it — a configurable issuer is how an address once got read
 as an issuer and every machine token was refused. The ADDRESS is `qits.idp.endpoint-base`
-(`Issuer.endpointBase()`, shipped as the edge host `https://idp.qits.<QITS_DOMAIN>/idp` with no
+(`Issuer.endpointBase()`, shipped as its own host `https://idp.qits.<QITS_DOMAIN>/idp` with no
 default for the domain — qits-1406; `%dev`/`%test` keep `http://dev-qits-idp:8080/idp`), and
 `token_endpoint`, `jwks_uri` and `authorization_endpoint` hang off that — for an in-network caller. A caller whose `Host` or `X-Forwarded-Host` is the public
 authority (`BrowserSso.canonicalAuthority()`) is told the same endpoints on the public origin
@@ -333,15 +333,15 @@ configured issuer) so tokens minted before the cutover live out their hour; it g
 wave 3.
 
 **This service's own outbound bearer is minted from itself** (epic qits-428). Its telemetry goes
-to qits-observability at its edge host (qits-telemetry-core's exporters, the module's default
-`qits.telemetry.endpoint`), where the edge refuses an anonymous POST, so every export carries the
+to qits-observability at its own host (qits-telemetry-core's exporters, the module's default
+`qits.telemetry.endpoint`), whose gate refuses an anonymous POST, so every export carries the
 named oidc client `quarkus.oidc-client.qits`'s token. Every other service points that client at the
-idp's edge host; this one points it at `http://localhost:8080/idp`, its own listener, so the call
-never crosses the edge. The issuer derivation above is what makes that sound: a token minted over
+idp's host; this one points it at `http://localhost:8080/idp`, its own listener, so the call
+never leaves the process. The issuer derivation above is what makes that sound: a token minted over
 loopback carries `https://idp.qits.<QITS_DOMAIN>` like any other. Its id and secret come from the
 `idp:client` resource in `.config/qits/deployments.yml`, which qits-deployments commissions through
-this service's own API like every application's; the edge `QITS_RESOURCE_IDP_URL` it also injects
-is deliberately not read. Without the pair (the bootstrap's first idp) the client cannot mint and
+this service's own API like every application's; the `QITS_RESOURCE_IDP_URL` (idp's host) it also
+injects is deliberately not read. Without the pair (the bootstrap's first idp) the client cannot mint and
 exports go out bare with one WARN — nothing refuses a boot. `telemetry/SelfIssuedTokenTest` mints
 through the shipped client against the running test process; `telemetry/OtelLogConfigTest` pins
 the address.
@@ -639,7 +639,7 @@ off.
 **Two stated coverage gaps, neither papered over:**
 
 - **This service's own OTLP export is not covered.** The shipped config points qits-telemetry-core's
-  exporters at qits-observability's edge host, which a story run must never dial; a launched
+  exporters at qits-observability's own host, which a story run must never dial; a launched
   artifact would retry into the void, and an exporter flushing on its own thread
   would draw arrows into whichever story happened to be open. It is disabled, and no story claims
   its absence either — an `assertNoEdgesTo` over an exporter the profile switched off would be a
