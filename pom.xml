@@ -63,6 +63,13 @@
              decides that at run time. This service keeps the library's gate off
              (application.properties): idp judges its own credentials. -->
         <qits.ingress-core.version>2026.1209.170101</qits.ingress-core.version>
+        <!-- qits-certificates-client (qits-3258): the public certificate held in memory, fetched
+             from qits-certificates and served per handshake, so a new one needs no restart. Test
+             scope: qits-certificates' golden masters, which its consumer pact is built from, and
+             the pact reader. -->
+        <qits.certificates-client.version>2026.1209.172956</qits.certificates-client.version>
+        <qits.certificates-golden-masters.version>2026.1207.165839</qits.certificates-golden-masters.version>
+        <qits.pact-consumer.version>2026.1205.2328</qits.pact-consumer.version>
         <!-- The user-story framework (test scope): this module's story catalogue —
              api/TokenIssuanceBootstrapIT plus the classes under api/../stories/ — is written as
              @UserStory methods, so a run that boots the packaged artifact also regenerates
@@ -482,6 +489,22 @@
                 <groupId>${project.groupId}</groupId>
                 <artifactId>qits-ingress-core</artifactId>
                 <version>${qits.ingress-core.version}</version>
+            </dependency>
+            <dependency>
+                <!-- The certificate in memory (qits-3258). Compile scope in `service` only. -->
+                <groupId>${project.groupId}</groupId>
+                <artifactId>qits-certificates-client</artifactId>
+                <version>${qits.certificates-client.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>qits-certificates-golden-masters</artifactId>
+                <version>${qits.certificates-golden-masters.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>qits-pact-consumer</artifactId>
+                <version>${qits.pact-consumer.version}</version>
             </dependency>
             <dependency>
                 <!-- The user-story framework, test scope at the use site. Same platform repository
