@@ -92,7 +92,7 @@
              qits-events through the `qits` oidc client application.properties already configures.
              qits-eventstream-contracts, its pact kit, is always the same version and test scope in
              `service` (EventstreamPactTest). Published out of qits-eventstream-javalib into the same
-             platform repository as the jars above; the pin follows qits-edge-service's. -->
+             platform repository as the jars above. -->
         <qits.eventstream.version>2026.1209.172256</qits.eventstream.version>
         <!-- THE CONSUMER PACTS this provider verifies (epic qits-546, ticket qits-1149): one jar
              per consumer, each carrying `pacts/<consumer>_qits-idp-service.json`, and

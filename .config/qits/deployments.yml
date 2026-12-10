@@ -84,14 +84,10 @@ memory: 256m
 # to qits-events is the idp:client pair below, minted at itself.
 resources: postgresql:db, postgresql:eventstream:qits_idp_eventstream, idp:client
 
-# Private (qits-2738): served by the private edge only, on qits-private alone. The issuer stays
+# Private (qits-2738): on qits-private alone, reached directly at its own address. The issuer stays
 # https://idp.qits.<domain>/idp: a name, not a route.
 # Callers and how each reaches it:
 # - every private service, lease and the platform host's runner: the resolver edge's VIP;
-# - qits-edge-private and qits-edge-overlay: the wire alias, discovery and keys alike
-#   (qits-2829, qits-2836);
-# - the public edge, on qits-net: it verifies the deployer's route-table push with the key set it
-#   stored (qits-2829); it routes nothing that needs a live idp any more;
 # - remote targets, workstations and browsers (sign-in, passkeys): over the tunnel; the CLI on a
 #   workstation through the network-access companion.
 # A device without the tunnel cannot sign in; it joins by hand (network-access README).
@@ -101,12 +97,12 @@ exposure: private
 
 # TLS OF ITS OWN (qits-3260, adoption only). The deployer hands the service the platform certificate
 # as two swarm secrets, /run/secrets/qits-tls.crt and /run/secrets/qits-tls.key, names them in
-# QITS_TLS_CERT_FILE and QITS_TLS_KEY_FILE, and sets QITS_SERVED_HOSTS. (When qits-certificates
-# cannot answer, it falls back to the edge's certificate, mounted read-only at /run/qits/tls.) With
+# QITS_TLS_CERT_FILE and QITS_TLS_KEY_FILE, and sets QITS_SERVED_HOSTS. (Without a certificate it
+# sets neither, and the service starts without TLS.) With
 # those set, qits-ingress-core serves TLS on 443 and CORS. Its gate stays OFF in
 # application.properties: idp judges its own credentials, and its anonymous paths (login page,
-# discovery, key set, token API) must stay anonymous. The plain port 8080 is unchanged, and the
-# edge still owns the name and proxies to it, so callers see no change. README, "Direct ingress".
+# discovery, key set, token API) must stay anonymous. The plain port 8080 is unchanged, and
+# callers reach 443 directly (`ingress: direct`, below). README, "Direct ingress".
 # Revert: delete these two lines, or set QITS_INGRESS_TLS_ENABLED=false to keep the certificate and
 # turn the service's own TLS and CORS off.
 #
