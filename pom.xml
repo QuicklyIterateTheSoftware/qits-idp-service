@@ -129,7 +129,7 @@
         <qits.githost-goservice-pacts-qits-idp-service.version>2026.1209.161019</qits.githost-goservice-pacts-qits-idp-service.version>
         <qits.gateway-service-pacts-qits-idp-service.version>2026.1206.222102</qits.gateway-service-pacts-qits-idp-service.version>
         <qits.public-service-pacts-qits-idp-service.version>2026.1208.93221</qits.public-service-pacts-qits-idp-service.version>
-        <qits.dns-service-pacts-qits-idp-service.version>2026.1209.161331</qits.dns-service-pacts-qits-idp-service.version>
+        <qits.dns-service-pacts-qits-idp-service.version>2026.1210.30815</qits.dns-service-pacts-qits-idp-service.version>
         <qits.workspaces-goservice-pacts-qits-idp-service.version>2026.1209.161527</qits.workspaces-goservice-pacts-qits-idp-service.version>
         <qits.projects-goservice-pacts-qits-idp-service.version>2026.1209.161225</qits.projects-goservice-pacts-qits-idp-service.version>
         <qits.release-service-pacts-qits-idp-service.version>2026.1209.215252</qits.release-service-pacts-qits-idp-service.version>
