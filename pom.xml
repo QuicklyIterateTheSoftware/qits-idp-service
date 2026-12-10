@@ -112,7 +112,6 @@
         <qits.ci-service-pacts-qits-idp-service.version>2026.1208.20246</qits.ci-service-pacts-qits-idp-service.version>
         <qits.containers-service-pacts-qits-idp-service.version>2026.1207.223020</qits.containers-service-pacts-qits-idp-service.version>
         <qits.deployments-service-pacts-qits-idp-service.version>2026.1208.35950</qits.deployments-service-pacts-qits-idp-service.version>
-        <qits.edge-service-pacts-qits-idp-service.version>2026.1103.181625</qits.edge-service-pacts-qits-idp-service.version>
         <qits.events-service-pacts-qits-idp-service.version>2026.1207.142244</qits.events-service-pacts-qits-idp-service.version>
         <qits.maintenance-service-pacts-qits-idp-service.version>2026.1208.11131</qits.maintenance-service-pacts-qits-idp-service.version>
         <qits.mirror-service-pacts-qits-idp-service.version>2026.1207.72920</qits.mirror-service-pacts-qits-idp-service.version>
@@ -228,13 +227,6 @@
                 <groupId>${project.groupId}</groupId>
                 <artifactId>qits-deployments-service-pacts-qits-idp-service</artifactId>
                 <version>${qits.deployments-service-pacts-qits-idp-service.version}</version>
-            </dependency>
-            <dependency>
-                <!-- Test scope at every declaration site: a consumer's pact, verified by
-                     ConsumerPactVerificationTest. -->
-                <groupId>${project.groupId}</groupId>
-                <artifactId>qits-edge-service-pacts-qits-idp-service</artifactId>
-                <version>${qits.edge-service-pacts-qits-idp-service.version}</version>
             </dependency>
             <dependency>
                 <!-- Test scope at every declaration site: a consumer's pact, verified by
