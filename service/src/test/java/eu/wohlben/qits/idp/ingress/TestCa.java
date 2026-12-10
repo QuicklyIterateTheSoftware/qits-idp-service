@@ -77,6 +77,56 @@ public final class TestCa {
     }
   }
 
+  /** A leaf for these DNS names, valid from {@code from} until {@code until}. */
+  static Issued issue(long serial, Instant from, Instant until, String... names) {
+    return sign(serial, from, until, "CN=qits test root", KEYS, names);
+  }
+
+  /** A self-signed leaf, as the edges' placeholder: it chains to nothing. */
+  static Issued selfSigned(long serial, String... names) {
+    Instant now = Instant.now();
+    return sign(serial, now.minus(Duration.ofDays(1)), now.plus(Duration.ofDays(30)), null, null, names);
+  }
+
+  /** A CA nobody here trusts: the platform CA while idp does not know the anchors yet. */
+  static final KeyPair PLATFORM_KEYS = keys();
+
+  /** A leaf from the platform CA, as qits-certificates' temporary certificate. */
+  static Issued temporary(long serial, String... names) {
+    Instant now = Instant.now();
+    return sign(serial, now.minus(Duration.ofDays(1)), now.plus(Duration.ofDays(14)), "CN=qits platform CA", PLATFORM_KEYS, names);
+  }
+
+  /** Signs a leaf; with no issuer it signs itself. */
+  private static Issued sign(
+      long serial, Instant from, Instant until, String issuer, KeyPair issuerKeys, String... names) {
+    try {
+      KeyPair keys = keys();
+      GeneralName[] alternatives = new GeneralName[names.length];
+      for (int i = 0; i < names.length; i++) {
+        alternatives[i] = new GeneralName(GeneralName.dNSName, names[i]);
+      }
+      BigInteger number = BigInteger.valueOf(serial);
+      X509Certificate certificate =
+          new JcaX509CertificateConverter()
+              .getCertificate(
+                  new JcaX509v3CertificateBuilder(
+                          new X500Name(issuer == null ? "CN=" + names[0] : issuer),
+                          number,
+                          Date.from(from),
+                          Date.from(until),
+                          new X500Name("CN=" + names[0]),
+                          keys.getPublic())
+                      .addExtension(Extension.subjectAlternativeName, false, new GeneralNames(alternatives))
+                      .build(
+                          new JcaContentSignerBuilder("SHA256withECDSA")
+                              .build((issuerKeys == null ? keys : issuerKeys).getPrivate())));
+      return new Issued(number, certificate, keys, pem(certificate), pem(keys));
+    } catch (Exception e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
   /** A server context presenting {@code issued}. */
   static SSLContext server(Issued issued) throws Exception {
     KeyStore store = KeyStore.getInstance("PKCS12");

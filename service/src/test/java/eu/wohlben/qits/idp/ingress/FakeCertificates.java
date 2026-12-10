@@ -25,6 +25,9 @@ public final class FakeCertificates implements AutoCloseable {
 
   private static final ObjectMapper JSON = new ObjectMapper();
 
+  /** While set, every request answers 503, as qits-certificates down. */
+  volatile boolean down;
+
   /** How many certificates it handed out (200). */
   final AtomicInteger answered = new AtomicInteger();
 
@@ -45,7 +48,9 @@ public final class FakeCertificates implements AutoCloseable {
           String ifNoneMatch = exchange.getRequestHeaders().getFirst("If-None-Match");
           asked.add(ifNoneMatch == null ? "" : ifNoneMatch);
           TestCa.Issued now = this.current;
-          if (!("Bearer " + BEARER)
+          if (down) {
+            exchange.sendResponseHeaders(503, -1);
+          } else if (!("Bearer " + BEARER)
               .equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
             exchange.sendResponseHeaders(401, -1);
           } else if (ifNoneMatch != null && ifNoneMatch.contains("\"" + now.serialHex() + "\"")) {

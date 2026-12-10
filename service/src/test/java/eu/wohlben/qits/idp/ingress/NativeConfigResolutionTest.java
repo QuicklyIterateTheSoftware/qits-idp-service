@@ -157,6 +157,10 @@ class NativeConfigResolutionTest {
         "http://localhost:8080/idp", config.getRawValue("quarkus.oidc-client.qits.auth-server-url"));
     assertEquals("true", config.getRawValue("quarkus.oidc-client.qits.client-enabled"));
     assertEquals("client", config.getRawValue("quarkus.oidc-client.qits.grant.type"));
+    // idp is ready with any deployer pair: this line holds over the library's mapping default.
+    ConfigValue anyPair = config.getConfigValue("qits.certificates.client.any-deployer-pair");
+    assertEquals(0, anyPair.getSourceOrdinal(), anyPair.getSourceName());
+    assertEquals(true, client.anyDeployerPair());
   }
 
   @Test
