@@ -92,7 +92,7 @@
              qits-events through the `qits` oidc client application.properties already configures.
              qits-eventstream-contracts, its pact kit, is always the same version and test scope in
              `service` (EventstreamPactTest). Published out of qits-eventstream-javalib into the same
-             platform repository as the jars above; the pin follows qits-edge-service's. -->
+             platform repository as the jars above. -->
         <qits.eventstream.version>2026.1210.84450</qits.eventstream.version>
         <!-- THE CONSUMER PACTS this provider verifies (epic qits-546, ticket qits-1149): one jar
              per consumer, each carrying `pacts/<consumer>_qits-idp-service.json`, and
@@ -136,7 +136,6 @@
         <qits.stt-service-pacts-qits-idp-service.version>2026.1207.203056</qits.stt-service-pacts-qits-idp-service.version>
         <qits.toggles-service-pacts-qits-idp-service.version>2026.1207.203058</qits.toggles-service-pacts-qits-idp-service.version>
         <qits.artifacts-goservice-pacts-qits-idp-service.version>2026.1209.215604</qits.artifacts-goservice-pacts-qits-idp-service.version>
-        <qits.edge-service-pacts-qits-idp-service.version>2026.1103.181625</qits.edge-service-pacts-qits-idp-service.version>
         <qits.maven.repository.url>https://registry.qits.wohlben.eu/artifacts/maven/maven</qits.maven.repository.url>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -404,13 +403,6 @@
                 <groupId>${project.groupId}</groupId>
                 <artifactId>qits-artifacts-goservice-pacts-qits-idp-service</artifactId>
                 <version>${qits.artifacts-goservice-pacts-qits-idp-service.version}</version>
-            </dependency>
-            <dependency>
-                <!-- Test scope at every declaration site: a consumer's pact, verified by
-                     ConsumerPactVerificationTest. -->
-                <groupId>${project.groupId}</groupId>
-                <artifactId>qits-edge-service-pacts-qits-idp-service</artifactId>
-                <version>${qits.edge-service-pacts-qits-idp-service.version}</version>
             </dependency>
             <dependency>
                 <!-- Test scope at every declaration site. -->
