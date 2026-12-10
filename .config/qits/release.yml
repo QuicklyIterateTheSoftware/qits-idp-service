@@ -21,6 +21,8 @@ contracts:
   # eu.wohlben.qits:qits-idp-service-pacts-qits-events-service, published only when it changed.
   pacts:
     qits-events-service: { packages: [maven] }
+    # qits-3258: qits-certificates-client's fetch (contracts/CertificatesPactTest).
+    qits-certificates-service: { packages: [maven] }
 # THE SITE IS SPELLED, AND IT NAMES THE COMPONENT. `true` derives it from the REPOSITORY name,
 # which would put the retired tier modifier in a storage id and then MOVE that id the day the
 # repository is renamed — a bundle's history stranded under a name nothing publishes to any

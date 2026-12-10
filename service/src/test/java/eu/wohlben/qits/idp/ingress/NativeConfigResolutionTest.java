@@ -3,6 +3,8 @@ package eu.wohlben.qits.idp.ingress;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import eu.wohlben.qits.certificates.client.ClientConfig;
+import io.quarkus.runtime.configuration.DurationConverter;
 import io.smallrye.config.ConfigSourceFactory;
 import io.smallrye.config.ConfigValue;
 import io.smallrye.config.EnvConfigSource;
@@ -12,9 +14,11 @@ import io.smallrye.config.SmallRyeConfigBuilder;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.ServiceLoader;
 import java.util.function.Predicate;
@@ -66,6 +70,14 @@ class NativeConfigResolutionTest {
           "qits.ingress.shutdown.delay",
           "qits.ingress.hosts");
 
+  /** qits-certificates-client's keys (qits-3258); the service relies on their defaults. */
+  private static final List<String> CLIENT_KEYS =
+      List.of(
+          "qits.certificates.client.enabled",
+          "qits.certificates.client.url",
+          "qits.certificates.client.poll",
+          "qits.certificates.client.timeout");
+
   @Test
   void theGateIsOffInTheNativeImageWithTheCertificateHandedOver() throws Exception {
     SmallRyeConfig config = nativeConfig(runtimeValues(), DEPLOYER, factory -> true);
@@ -112,6 +124,55 @@ class NativeConfigResolutionTest {
           !values.containsKey(key),
           key + " is set in application.properties; set it in a run-time source (IngressGateOff)");
     }
+    for (String key : CLIENT_KEYS) {
+      assertTrue(
+          !values.containsKey(key),
+          key + " is set in application.properties; the native image would bake it in at build time");
+    }
+  }
+
+  @Test
+  void theCertificateClientResolvesToTheReloadInMemory() throws Exception {
+    // qits-certificates-client (qits-3258) ships no config source, only mapping defaults, which
+    // rank below "Runtime Values" (0). No line of this service sets one of its keys, so the native
+    // image resolves the reload the service intends: from qits-certificates in this environment,
+    // every 10 minutes.
+    SmallRyeConfig config = nativeConfig(runtimeValues(), DEPLOYER, factory -> true);
+    for (String key : CLIENT_KEYS) {
+      ConfigValue value = config.getConfigValue(key);
+      assertTrue(
+          value.getValue() == null || value.getSourceOrdinal() == Integer.MIN_VALUE,
+          key + " comes from " + value.getSourceName() + ", not the library's mapping default");
+    }
+    ClientConfig client = config.getConfigMapping(ClientConfig.class);
+    assertEquals(Optional.empty(), client.enabled());
+    assertEquals(
+        "https://dev-qits-certificates:8443/certificates/api/public-certificate", client.url());
+    assertEquals(Duration.ofMinutes(10), client.poll());
+    assertEquals(Duration.ofSeconds(10), client.timeout());
+    assertEquals("qits-wildcard", config.getRawValue("quarkus.http.tls-configuration-name"));
+    // The fetch's bearer is the `qits` client's, which idp mints from itself over loopback: on in
+    // the deployment, no matter what a library ships.
+    assertEquals(
+        "http://localhost:8080/idp", config.getRawValue("quarkus.oidc-client.qits.auth-server-url"));
+    assertEquals("true", config.getRawValue("quarkus.oidc-client.qits.client-enabled"));
+    assertEquals("client", config.getRawValue("quarkus.oidc-client.qits.grant.type"));
+    // idp is ready with any deployer pair: this line holds over the library's mapping default.
+    ConfigValue anyPair = config.getConfigValue("qits.certificates.client.any-deployer-pair");
+    assertEquals(0, anyPair.getSourceOrdinal(), anyPair.getSourceName());
+    assertEquals(true, client.anyDeployerPair());
+  }
+
+  @Test
+  void anOperatorSettingStillWinsInTheNativeImage() throws Exception {
+    // `qits deployments settings set` reaches the service as an environment variable (300).
+    Map<String, String> off = new HashMap<>(DEPLOYER);
+    off.put("QITS_CERTIFICATES_CLIENT_ENABLED", "false");
+    off.put("QITS_CERTIFICATES_CLIENT_POLL", "1m");
+    ClientConfig client =
+        nativeConfig(runtimeValues(), off, factory -> true).getConfigMapping(ClientConfig.class);
+    assertEquals(Optional.of(false), client.enabled());
+    assertEquals(Duration.ofMinutes(1), client.poll());
   }
 
   private static SmallRyeConfig nativeConfig(
@@ -122,7 +183,10 @@ class NativeConfigResolutionTest {
         new SmallRyeConfigBuilder()
             .addDefaultInterceptors()
             .withSources(new PropertiesConfigSource(runtimeValues, "Runtime Values", 0))
-            .withSources(new EnvConfigSource(environment, 300));
+            .withSources(new EnvConfigSource(environment, 300))
+            // Quarkus' own converter, as both builds have it: "10m" is not an ISO-8601 duration.
+            .withConverter(Duration.class, 200, new DurationConverter())
+            .withMapping(ClientConfig.class);
     for (ConfigSourceFactory factory : ServiceLoader.load(ConfigSourceFactory.class)) {
       if (factory.getClass().getName().startsWith("eu.wohlben.qits.") && keep.test(factory)) {
         builder.withSources(factory);
