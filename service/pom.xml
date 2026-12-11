@@ -308,11 +308,6 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>qits-egress-service-pacts-qits-idp-service</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
             <artifactId>qits-landing-app-pacts-qits-idp-service</artifactId>
             <scope>test</scope>
         </dependency>
