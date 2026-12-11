@@ -20,7 +20,9 @@ routes: /idp
 # session to the host of whichever deployment owns the login route, so `idp.<domain>` is where /idp/login lives and where WebAuthn runs.
 # Nothing is served on the environment door itself any more. No navigation-entries: the login
 # page is not a place to go to from the sidebar.
-host: idp
+# Moved to idp-java during qits-3710 cutover so qits-idp-goservice owns host: idp while
+# legacy Java qits-idp stays reachable at http://dev-qits-idp:8080 as the temporary fallback.
+host: idp-java
 
 # The convention would derive the health path from the repository name, but the route path
 # deliberately did not move with the rename — the service still serves /idp. Without this line
